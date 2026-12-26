@@ -60,11 +60,14 @@ describe('words', () => {
   });
 });
 describe('approved decks', () => {
-  it('Family and Act It Out cards all have a meaning and a sourced learning point', () => {
-    for (const d of BUILTIN.filter(d => ['family', 'act'].includes(d.id))) {
-      expect(d.cards.length).toBe(d.id === 'family' ? 36 : 28);
-      for (const c of d.cards) expect([c.word, !!(c.meaning && c.point && c.source)]).toEqual([c.word, true]);
-    }
+  it('hold the number of cards the teacher approved', () => {
+    expect(Object.fromEntries(BUILTIN.map(d => [d.id, d.cards.length]))).toEqual({ prophets: 51, places: 41, worship: 50, family: 39, act: 25, objects: 35 });
+  });
+  it('have a meaning on every card, and a source link beside every learning point', () => {
+    for (const c of BUILTIN.flatMap(d => d.cards)) expect([c.word, !!c.meaning, !!c.point]).toEqual([c.word, true, /^https:/.test(c.sourceUrl ?? '') && !!c.source]);
+  });
+  it('never repeat a word across decks', () => {
+    const w = BUILTIN.flatMap(d => d.cards.map(c => c.word.toLowerCase())); expect(new Set(w).size).toBe(w.length);
   });
 });
 describe('no farming', () => {

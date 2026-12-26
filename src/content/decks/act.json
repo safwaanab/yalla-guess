@@ -266,21 +266,6 @@
    "approval": "approved"
   },
   {
-   "id": "act-not-complaining-about-dinner",
-   "word": "Not complaining about dinner",
-   "arabic": "عدم عيب الطعام",
-   "level": "hard",
-   "meaning": "Being polite about food you do not like.",
-   "point": "The Prophet ﷺ never criticised food. If he liked it he ate it, and if not he left it.",
-   "pointKind": "summary",
-   "source": "Sahih al-Bukhari 5409",
-   "sourceUrl": "https://sunnah.com/bukhari:5409",
-   "question": "What can you say when you do not like a meal?",
-   "origin": "draft",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
    "id": "act-giving-water-to-a-thirsty-dog",
    "word": "Giving water to a thirsty dog",
    "arabic": "سقي الكلب",
@@ -377,36 +362,6 @@
    "pointKind": "summary",
    "source": "Sahih al-Bukhari 6077",
    "sourceUrl": "https://sunnah.com/bukhari:6077",
-   "origin": "draft",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "act-walking-humbly",
-   "word": "Walking humbly",
-   "arabic": "المشي بتواضع",
-   "level": "hard",
-   "meaning": "Walking calmly, without showing off.",
-   "point": "Allah describes His true servants as those who walk gently on the earth.",
-   "pointKind": "summary",
-   "source": "Qur'an 25:63",
-   "sourceUrl": "https://quran.com/25/63",
-   "question": "What does showing off look like?",
-   "origin": "draft",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "act-lowering-your-voice",
-   "word": "Lowering your voice",
-   "arabic": "غض الصوت",
-   "level": "medium",
-   "meaning": "Going from loud to quiet.",
-   "point": "Luqman advised his son to walk at a steady pace and to lower his voice.",
-   "pointKind": "summary",
-   "source": "Qur'an 31:19",
-   "sourceUrl": "https://quran.com/31/19",
-   "question": "When is it hardest to keep your voice down?",
    "origin": "draft",
    "verification": "source opened and read 2026-12-26",
    "approval": "approved"
