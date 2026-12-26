@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { acceptTurn, accuracy, adjust, leaders, mark, newGame, nextTurn, ranking, regrade, score, startTiebreak } from '../src/engine/game';
+import { drawWord, seenKey, wordPool } from '../src/engine/words';
+import { readSwipe, unturn, inEdge } from '../src/engine/swipe';
+import { screenAngle, TiltReader } from '../src/engine/tilt';
+import { parseCsv, pasteWords, readDeckFile, toCsv, toJson } from '../src/engine/deckfile';
+import type { Deck, Game, Mark, Rules } from '../src/engine/types';
+
+const rules: Rules = { secs: 60, rounds: 3, levels: ['easy', 'medium', 'hard'], penalty: 0, repeat: false };
+const play = (g: Game, marks: Mark[]) => marks.reduce((s, m, i) => mark({ ...s, card: { deckId: 'd', cardId: 'c' + i } }, m, 'w'), g);
+const team = (n: number, r = rules) => newGame('team', Array.from({ length: n }, (_, i) => ({ name: 'T' + i, look: i })), ['d'], r);
+const deck = (id: string, n: number): Deck => ({ id, name: id, colour: '#fff', icon: 'star', cards: Array.from({ length: n }, (_, i) => ({ id: 'c' + i, word: id + i, level: (['easy', 'medium', 'hard'] as const)[i % 3] })) });
+
+describe('turns', () => {
+  for (const n of [2, 3, 5, 8]) it(`gives ${n} teams equal turns in order`, () => {
+    let g = team(n); const order: number[] = [];
+    while (g.phase !== 'winner') { order.push(g.live.player); g = acceptTurn(play(g, ['correct'])); }
+    expect(order).toHaveLength(n * 3);
+    expect(order).toEqual(Array.from({ length: n * 3 }, (_, i) => i % n));
+    expect(leaders(g)).toHaveLength(n);
+  });
+  it('quick play is one turn', () => { const g = newGame('quick', [{ name: '', look: 0 }], ['d'], rules); expect(acceptTurn(g).phase).toBe('winner'); });
+});
+describe('scores', () => {
+  it('counts, penalises, regrades and adjusts', () => {
+    let g = play(team(2, { ...rules, penalty: 1 }), ['correct', 'correct', 'pass', 'unfinished']);
+    g = regrade(g, 1, 'pass'); g = acceptTurn(g);
+    expect(score(g, 0)).toBe(-1);
+    expect(score(adjust(g, 0, 3), 0)).toBe(2);
+  });
+  it('accuracy ignores the unfinished word', () => {
+    expect(accuracy(play(team(2), ['correct', 'correct', 'correct', 'pass', 'unfinished']).live.log)).toBe(75);
+    expect(accuracy([])).toBeNull();
+  });
+  it('settles a tie without changing totals', () => {
+    let g = team(3, { ...rules, rounds: 1 });
+    g = acceptTurn(play(g, ['correct'])); g = acceptTurn(play(g, [])); g = acceptTurn(play(g, ['correct']));
+    expect(leaders(g)).toEqual([0, 2]);
+    g = startTiebreak(g); expect(g.live.player).toBe(0);
+    g = acceptTurn(play(g, ['correct'])); expect(g.phase).toBe('board'); expect(nextTurn(g)!.player).toBe(2);
+    g = acceptTurn(play(g, ['correct', 'correct']));
+    expect(g.phase).toBe('winner'); expect(leaders(g)).toEqual([2]); expect(ranking(g).map(r => r.score)).toEqual([1, 1, 0]);
+    let t = team(2, { ...rules, rounds: 1 }); t = acceptTurn(acceptTurn(t));
+    t = startTiebreak(t); t = acceptTurn(acceptTurn(t)); expect(leaders(t)).toHaveLength(2);
+    t = startTiebreak(t); t = acceptTurn(play(t, ['correct'])); t = acceptTurn(t); expect(leaders(t)).toEqual([0]);
+  });
+});
+describe('words', () => {
+  it('shows every word once before any repeat, across turns', () => {
+    const pool = wordPool([deck('a', 20), deck('b', 13)], ['easy', 'medium', 'hard']); let seen: string[] = [], last: string | null = null; const got: string[] = [];
+    for (let i = 0; i < 66; i++) { const d = drawWord(pool, seen, false, last)!; seen = d.seen; last = seenKey(d.pick); got.push(last); }
+    expect(new Set(got.slice(0, 33)).size).toBe(33); expect(new Set(got.slice(33)).size).toBe(33);
+    for (let i = 1; i < got.length; i++) expect(got[i]).not.toBe(got[i - 1]);
+  });
+  it('respects levels and switched-off words', () => {
+    const d = deck('a', 9); d.cards[0].off = true;
+    expect(wordPool([d], ['easy']).map(p => p.card.id)).toEqual(['c3', 'c6']);
+    expect(drawWord([], [], false, null)).toBeNull();
+  });
+});
+describe('swipes', () => {
+  it('reads direction however the game is turned', () => {
+    expect(readSwipe(5, 90, 0, 390)).toBe('down'); expect(readSwipe(5, -90, 0, 390)).toBe('up');
+    expect(readSwipe(-90, 5, 90, 390)).toBe('down'); expect(readSwipe(90, 5, 270, 390)).toBe('down'); expect(readSwipe(0, -90, 180, 390)).toBe('down');
+    expect(unturn(1, 2, 0)).toEqual([1, 2]);
+  });
+  it('ignores small, sideways and edge movement', () => {
+    expect(readSwipe(0, 25, 0, 390)).toBeNull(); expect(readSwipe(100, 80, 0, 390)).toBeNull(); expect(inEdge(200, 5, { width: 800, height: 390 })).toBe(true);
+  });
+});
+describe('tilt', () => {
+  it('knows up from down and needs a return to neutral', () => {
+    expect(screenAngle(0, 0)).toBeCloseTo(90); expect(screenAngle(90, 0)).toBeCloseTo(0); expect(screenAngle(0, -90)).toBeCloseTo(0); expect(screenAngle(180, 0)).toBeCloseTo(-90);
+    const t = new TiltReader(0, 38);
+    expect([0, -20, -50, -60, -30, -5, 45].map(a => t.read(a))).toEqual([null, null, 'down', null, null, null, 'up']);
+  });
+});
+describe('deck files', () => {
+  const d: Deck = { id: 'x', name: 'Week, "1"', colour: '#111111', icon: 'star', silent: true, cards: [{ id: '1', word: 'Say "salam", then sit', level: 'hard', arabic: 'سلام', meaning: 'Two\nlines'.replace('\n', ' '), off: true }, { id: '2', word: 'Cousin', level: 'easy', sourceUrl: 'https://quran.com/4/1' }] };
+  const strip = (x: Deck) => ({ ...x, id: '', cards: x.cards.map(c => ({ ...c, id: '' })) });
+  it('survives a round trip in both formats', () => {
+    for (const t of [toCsv(d), toJson(d)]) expect(strip(readDeckFile(t, 'f', ['#111111'], ['star']))).toEqual(strip(d));
+  });
+  it('takes a plain list and refuses rubbish', () => {
+    expect(readDeckFile('Nani\nDada\n', 'my-words.txt', ['#1'], ['s']).cards).toHaveLength(2);
+    expect(() => readDeckFile('{bad', 'x', ['#1'], ['s'])).toThrow(); expect(() => readDeckFile('', 'x', ['#1'], ['s'])).toThrow();
+    expect(readDeckFile('[{"word":"a","sourceUrl":"javascript:alert(1)"}]', 'x', ['#1'], ['s']).cards[0].sourceUrl).toBeUndefined();
+  });
+  it('pastes without duplicates', () => { expect(pasteWords('A\n\n a \nB', 'easy', [{ id: '', word: 'b', level: 'easy' }]).map(c => c.word)).toEqual(['A']); expect(parseCsv('a,"b\n""c"""\n')).toEqual([['a', 'b\n"c"']]); });
+});

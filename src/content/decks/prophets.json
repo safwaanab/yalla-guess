@@ -1,0 +1,143 @@
+{
+  "id": "prophets",
+  "name": "Prophets",
+  "blurb": "Prophets and their stories",
+  "colour": "#53B8FF",
+  "icon": "prophets",
+  "cards": [
+    {
+      "id": "prophets-adam",
+      "word": "Adam",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-nuh",
+      "word": "Nuh",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-ibrahim",
+      "word": "Ibrahim",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-ismail",
+      "word": "Ismail",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-ishaq",
+      "word": "Ishaq",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-yaqub",
+      "word": "Yaqub",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-yusuf",
+      "word": "Yusuf",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-musa",
+      "word": "Musa",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-harun",
+      "word": "Harun",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-dawud",
+      "word": "Dawud",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-sulayman",
+      "word": "Sulayman",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-yunus",
+      "word": "Yunus",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-ayyub",
+      "word": "Ayyub",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-isa",
+      "word": "Isa",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "honorific": "عليه السلام"
+    },
+    {
+      "id": "prophets-muhammad",
+      "word": "Muhammad ﷺ",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    }
+  ]
+}

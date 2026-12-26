@@ -1,0 +1,153 @@
+{
+  "id": "worship",
+  "name": "Acts of Worship",
+  "blurb": "Prayer, giving, good deeds",
+  "colour": "#16C79A",
+  "icon": "worship",
+  "cards": [
+    {
+      "id": "worship-salah",
+      "word": "Salah",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-wudu",
+      "word": "Wudu",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-ghusl",
+      "word": "Ghusl",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-fasting",
+      "word": "Fasting",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-hajj",
+      "word": "Hajj",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-umrah",
+      "word": "Umrah",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-zakah",
+      "word": "Zakah",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-sadaqah",
+      "word": "Sadaqah",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-dua",
+      "word": "Dua",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-dhikr",
+      "word": "Dhikr",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-sujood",
+      "word": "Sujood",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-ruku",
+      "word": "Ruku",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-tawaf",
+      "word": "Tawaf",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-sa-i",
+      "word": "Sa'i",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-tahajjud",
+      "word": "Tahajjud",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-taraweeh",
+      "word": "Taraweeh",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-reading-the-qur-an",
+      "word": "Reading the Qur'an",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "worship-giving-salam",
+      "word": "Giving Salam",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "id": "family",
+  "name": "Family & Kinship",
+  "blurb": "Relatives and kindness",
+  "colour": "#FF6B6B",
+  "icon": "family",
+  "cards": [
+    {
+      "id": "family-mother",
+      "word": "Mother",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-father",
+      "word": "Father",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-grandmother",
+      "word": "Grandmother",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-grandfather",
+      "word": "Grandfather",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-maternal-uncle",
+      "word": "Maternal uncle",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-paternal-aunt",
+      "word": "Paternal aunt",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-cousin",
+      "word": "Cousin",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-nephew",
+      "word": "Nephew",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-niece",
+      "word": "Niece",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-older-brother",
+      "word": "Older brother",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-younger-sister",
+      "word": "Younger sister",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-family-tree",
+      "word": "Family tree",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-visiting-relatives",
+      "word": "Visiting relatives",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-respecting-parents",
+      "word": "Respecting parents",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-helping-your-parents",
+      "word": "Helping your parents",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-forgiving-someone",
+      "word": "Forgiving someone",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-giving-gifts",
+      "word": "Giving gifts",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-keeping-promises",
+      "word": "Keeping promises",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-looking-after-grandparents",
+      "word": "Looking after grandparents",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-maintaining-ties-of-kinship",
+      "word": "Maintaining ties of kinship",
+      "level": "hard",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved",
+      "meaning": "Keeping good relations with your relatives through kindness, communication and support.",
+      "question": "What could you do this week to strengthen your relationship with a relative?"
+    },
+    {
+      "id": "family-resolving-an-argument",
+      "word": "Resolving an argument",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "family-calling-your-relatives",
+      "word": "Calling your relatives",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "id": "act",
+  "name": "Act It Out",
+  "blurb": "Silent. No talking!",
+  "colour": "#9B72F2",
+  "icon": "act",
+  "cards": [
+    {
+      "id": "act-putting-on-a-thobe",
+      "word": "Putting on a thobe",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-looking-for-your-shoes-at-the-masjid",
+      "word": "Looking for your shoes at the masjid",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-trying-to-wake-up-for-fajr",
+      "word": "Trying to wake up for Fajr",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-carrying-shopping-for-your-mum",
+      "word": "Carrying shopping for your mum",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-riding-a-camel",
+      "word": "Riding a camel",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-packing-for-umrah",
+      "word": "Packing for Umrah",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-looking-for-the-moon",
+      "word": "Looking for the moon",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-eating-a-date",
+      "word": "Eating a date",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-drinking-zamzam",
+      "word": "Drinking Zamzam",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-trying-not-to-fall-asleep-in-class",
+      "word": "Trying not to fall asleep in class",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-breaking-your-fast",
+      "word": "Breaking your fast",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-giving-someone-a-gift",
+      "word": "Giving someone a gift",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-looking-for-the-qiblah",
+      "word": "Looking for the Qiblah",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-cleaning-the-masjid",
+      "word": "Cleaning the masjid",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-helping-an-elderly-person",
+      "word": "Helping an elderly person",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-taking-off-your-shoes",
+      "word": "Taking off your shoes",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-sharing-your-food",
+      "word": "Sharing your food",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "act-getting-ready-for-eid",
+      "word": "Getting ready for Eid",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    }
+  ],
+  "silent": true
+}

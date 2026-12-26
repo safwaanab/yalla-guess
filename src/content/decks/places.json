@@ -1,0 +1,137 @@
+{
+  "id": "places",
+  "name": "Islamic Places",
+  "blurb": "Makkah to Al-Aqsa",
+  "colour": "#FFD447",
+  "icon": "places",
+  "cards": [
+    {
+      "id": "places-makkah",
+      "word": "Makkah",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-madinah",
+      "word": "Madinah",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-ka-bah",
+      "word": "Ka'bah",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-masjid-al-haram",
+      "word": "Masjid al-Haram",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-masjid-an-nabawi",
+      "word": "Masjid an-Nabawi",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-masjid-al-aqsa",
+      "word": "Masjid al-Aqsa",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-mount-uhud",
+      "word": "Mount Uhud",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-mount-safa",
+      "word": "Mount Safa",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-mount-marwah",
+      "word": "Mount Marwah",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-mina",
+      "word": "Mina",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-arafah",
+      "word": "Arafah",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-muzdalifah",
+      "word": "Muzdalifah",
+      "level": "hard",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-cave-of-hira",
+      "word": "Cave of Hira",
+      "level": "medium",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-cave-of-thawr",
+      "word": "Cave of Thawr",
+      "level": "hard",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-zamzam-well",
+      "word": "Zamzam Well",
+      "level": "easy",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    },
+    {
+      "id": "places-masjid-quba",
+      "word": "Masjid Quba",
+      "level": "hard",
+      "origin": "teacher brief",
+      "verification": "teacher supplied",
+      "approval": "approved"
+    }
+  ]
+}
