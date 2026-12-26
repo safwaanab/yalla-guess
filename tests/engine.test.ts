@@ -75,7 +75,7 @@ describe('no farming', () => {
     g = answer(g); expect(draw(g)).toBeNull();
   });
   it('counts the same word in two decks as one', () => {
-    const twice = wordPool([deck('d', 1), { ...deck('d', 1), id: 'e' }], ['easy']); const g = answer(team(2));
+    const twice = wordPool([deck('d', 1), { ...deck('d', 1), id: 'e' }], ['easy']); const g = mark({ ...team(2), card: { deckId: 'd', cardId: twice[0].card.id } }, 'correct', twice[0].card.word);
     expect(drawWord(twice, [], false, null, Math.random, blockedWords(g))).toBeNull();
   });
   it('allows repeats in Quick Play when they are switched on', () => {
