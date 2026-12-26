@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { allDecks, get, saveFailed, set, setGame, setting, useStore } from '../store';
-import { hasTilt } from '../device';
+import { hasTilt, TRIAL } from '../device';
 import { go } from '../nav';
 import { newGame } from '../engine/game';
 import { wordPool } from '../engine/words';
@@ -23,7 +23,7 @@ export function Home() {
       {unfinished && <Btn kind="gold" class="wide" icon="play" onClick={() => go('game')}>Carry on your game</Btn>}
       <Btn class="wide play-btn" onClick={() => go('modes')}>Play</Btn>
       <div class="two"><Btn kind="quiet" onClick={() => go('how')}>How to play</Btn><Btn kind="quiet" onClick={() => go('mydecks')}>My Decks</Btn></div>
-      <p class="muted centre">{brand.credit && <>{brand.credit}<br /></>}<button type="button" class="text" onClick={() => go('about')}>Privacy and terms</button></p>
+      <p class="muted centre">{TRIAL && <>Trial version. Sending decks, tilt and offline play come with the full site.<br /></>}{brand.credit && <>{brand.credit}<br /></>}<button type="button" class="text" onClick={() => go('about')}>Privacy and terms</button></p>
     </div>
     {!s.noticeSeen && <div class="notice" role="region" aria-label="Privacy notice"><p>Your decks, names and scores are saved on this device only. No cookies, no tracking.</p><div><Btn kind="quiet" class="small" onClick={() => go('about:cookies')}>Read more</Btn><Btn class="small" onClick={() => set({ noticeSeen: true })}>Got it</Btn></div></div>}
   </main>;

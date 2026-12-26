@@ -3,6 +3,7 @@ import { useEffect } from 'preact/hooks';
 import '@fontsource-variable/baloo-bhaijaan-2/wght.css';
 import './style.css';
 import { useStore } from './store';
+import { TRIAL } from './device';
 import { go, startNav, useRoute } from './nav';
 import { Countdown, Play, Ready } from './ui/play';
 import { Board, Results, Winner } from './ui/after';
@@ -43,6 +44,6 @@ function App() {
 startNav();
 render(<App />, document.getElementById('app')!);
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator && !import.meta.env.VITE_NO_SW) {
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !TRIAL) {
   addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* still plays online */ }); });
 }

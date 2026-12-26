@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { setting, useStore, wipe } from '../store';
-import { askTilt, canInstall, canVibrate, hasTilt, install, isApple, isInstalled, onInstallable } from '../device';
+import { askTilt, canInstall, canVibrate, hasTilt, install, isApple, isInstalled, onInstallable, TRIAL } from '../device';
 import { go } from '../nav';
 import { screenAngle, THRESHOLD } from '../engine/tilt';
 import { Ask, Btn, Page, Seg, Stepper, Switch } from './bits';
@@ -25,7 +25,7 @@ export function Settings() {
       <Switch label="Repeat words" hint="Off: every word comes up once before any repeats" on={s.repeat} set={v => setting({ repeat: v })} />
       <Switch label="Less movement" on={s.reduced} set={v => setting({ reduced: v })} />
       <Switch label="Keep screen awake" on={s.awake} set={v => setting({ awake: v })} /></div>
-    {!isInstalled() && <section class="panel"><h2>Put it on your home screen</h2><p>It opens full screen, works offline and keeps your decks safer.</p>{canInstall() ? <Btn icon="install" onClick={() => void install()}>Install</Btn> : <p>{isApple ? 'In Safari, tap Share, then Add to Home Screen.' : 'Open your browser’s menu and choose Install or Add to home screen.'}</p>}</section>}
+    {!TRIAL && !isInstalled() && <section class="panel"><h2>Put it on your home screen</h2><p>It opens full screen, works offline and keeps your decks safer.</p>{canInstall() ? <Btn icon="install" onClick={() => void install()}>Install</Btn> : <p>{isApple ? 'In Safari, tap Share, then Add to Home Screen.' : 'Open your browser’s menu and choose Install or Add to home screen.'}</p>}</section>}
     <section class="panel"><h2>Your data stays on this device</h2><p>No account, tracking or cookies. Decks, names and scores are saved here only.</p><Btn kind="coral" icon="bin" onClick={() => setAsk(true)}>Delete everything here</Btn></section>
     <nav class="links" aria-label="Policies">{PAGES.map(([id, t]) => <button type="button" class="text" key={id} onClick={() => go('about:' + id)}>{t}</button>)}</nav>
     {ask && <Ask title="Delete everything?" text="Your own decks, edits, names, scores and settings will be removed from this device. This cannot be undone." yes="Delete" onNo={() => setAsk(false)} onYes={() => { wipe(); setAsk(false); setSaid('Everything saved on this device has been deleted.'); scrollTo(0, 0); }} />}

@@ -101,4 +101,4 @@ a{color:inherit}.muted{color:var(--mute)}.centre{text-align:center}.warn,small.w
 h1:focus-visible{outline:0}
 @media(max-height:700px){.ready.tall .hold{max-height:25vh}.ready.tall .ready-text{gap:11px;padding-top:12px;font-size:17px}}
 @media(orientation:landscape) and (max-height:520px){.foot{flex-direction:row;align-items:center;padding-bottom:calc(8px + var(--sb0))}.foot .btn.wide{min-height:50px;font-size:20px;flex:1.2}.foot .three{display:grid;flex:1.6}.foot .three .btn{font-size:15px}.bar{margin-bottom:10px}}
-@media(min-width:900px) and (min-height:521px){.notice{position:fixed;left:20px;bottom:20px;max-width:360px;margin:0}}
+@media(min-width:1150px) and (min-height:521px){.notice{position:fixed;left:20px;bottom:20px;max-width:360px;margin:0}}

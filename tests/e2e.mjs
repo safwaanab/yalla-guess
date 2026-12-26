@@ -141,8 +141,8 @@ test('settings, policies and deleting data', async () => {
 
 test('desktop with the keyboard only', async () => {
   const p = await open({ viewport: { width: 1280, height: 720 } }); await p.shot('70-desktop-home');
-  const k = p.page.keyboard; await p.tap('Got it'); await p.page.getByRole('button', { name: 'Play', exact: true }).focus(); await k.press('Enter'); await p.shot('71-desktop-modes'); await p.page.locator('.m1').focus(); await k.press('Enter'); await p.shot('72-desktop-decks');
-  await p.page.getByRole('button', { name: 'Next with' }).focus(); await k.press('Enter'); await p.page.getByRole('button', { name: 'Start game' }).focus(); await k.press('Enter'); await p.shot('73-desktop-ready'); await p.page.getByRole('button', { name: 'Tap to start' }).focus(); await k.press('Enter');
+  const k = p.page.keyboard; await p.tap('Got it'); await p.page.getByRole('button', { name: 'Play', exact: true }).focus(); await k.press('Enter'); await p.shot('71-desktop-modes'); await p.page.locator('h1:focus').waitFor(); await p.page.locator('.m1').press('Enter'); await p.has('Pick your decks'); await p.shot('72-desktop-decks');
+  await p.page.getByRole('button', { name: 'Next with' }).press('Enter'); await p.has('Difficulty'); await p.page.waitForTimeout(200); await p.page.getByRole('button', { name: 'Start game' }).press('Enter'); await p.shot('73-desktop-ready'); await p.page.getByRole('button', { name: 'Tap to start' }).focus(); await k.press('Enter');
   await p.page.locator('.play .word .fit').waitFor({ timeout: 9000 }); await p.shot('74-desktop-play'); await k.press('ArrowDown'); await p.page.waitForTimeout(500); await k.press('ArrowUp'); await p.page.waitForTimeout(500);
   assert.deepEqual((await log(p)).map(a => a.mark), ['correct', 'pass']); await k.press(' '); await p.has('Paused'); await p.page.locator('body').press(' '); await p.page.locator('.count').waitFor(); await p.page.locator('.play .word .fit').waitFor({ timeout: 9000 }); await k.press('Escape'); await p.has('Save and go home'); assert.equal((await log(p)).length, 2); await p.ctx.close();
 });

@@ -62,7 +62,9 @@ export async function leaveStage() {
 }
 
 /* ---- tilt ---- */
-export const hasTilt = 'DeviceOrientationEvent' in window && isTouch;
+/** Built with VITE_TRIAL=1 for preview pages, where files, sensors and installing are blocked. */
+export const TRIAL = !!import.meta.env.VITE_TRIAL;
+export const hasTilt = !TRIAL && 'DeviceOrientationEvent' in window && isTouch;
 export async function askTilt(): Promise<boolean> {
   if (!hasTilt) return false;
   const ask = (DeviceOrientationEvent as any).requestPermission;

@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { allDecks, findDeck, removeDeck, restoreBuiltins, saveDeck, useStore } from '../store';
-import { download, isApple, isInstalled, protectStorage, shareFile } from '../device';
+import { download, isApple, isInstalled, protectStorage, shareFile, TRIAL } from '../device';
 import { go } from '../nav';
 import { newId, pasteWords, readDeckFile, toCsv, toJson } from '../engine/deckfile';
 import { LEVELS, type Card, type Deck, type Level } from '../engine/types';
 import { Ask, Btn, DeckThumb, Icon, Page, Seg, Sheet, Switch } from './bits';
 import { COLOURS, DECK_ART, TEAM_LOOKS } from './art';
 import { plural } from './after';
+import { brand } from '../brand';
 
 const PICS = [...TEAM_LOOKS.map(t => t.name), ...Object.keys(DECK_ART).filter(k => k !== 'mixed')];
 const LEVEL_OPTS: [Level, string][] = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']];
@@ -21,16 +22,16 @@ export function MyDecks() {
   const send = async (d: Deck) => { if (!(await shareFile(fileName(d) + '.csv', toCsv(d), 'text/csv', d.name))) { download(fileName(d) + '.csv', toCsv(d), 'text/csv'); setSay('Sharing is not available here, so the deck was saved to your downloads. Send that file on.'); } setMenu(null); };
   const Row = ({ d }: { d: Deck }) => { const off = d.cards.filter(c => c.off).length; return <li><button type="button" class="deck-row" onClick={() => go('deck:' + d.id)}><DeckThumb deck={d} /><span><b>{d.name}</b><small>{plural(d.cards.length, 'word')}{off ? `, ${off} turned off` : ''}{d.edited ? ', edited by you' : ''}</small></span></button><button type="button" class="ibtn" aria-label={`Options for ${d.name}`} onClick={() => setMenu(d)}><Icon n="dots" /></button></li>; };
   return <Page title="My Decks" back="home">
-    {isApple && !isInstalled() && <div class="panel small-text"><b>Add the game to your home screen first</b><p>In Safari, tap Share, then Add to Home Screen, and open it from there. iPhones can clear a website’s saved decks if it isn’t used for a while.</p></div>}
+    {!TRIAL && isApple && !isInstalled() && <div class="panel small-text"><b>Add the game to your home screen first</b><p>In Safari, tap Share, then Add to Home Screen, and open it from there. iPhones can clear a website’s saved decks if it isn’t used for a while.</p></div>}
     <div class="two"><Btn icon="plus" onClick={create}>New deck</Btn><Btn kind="quiet" onClick={() => setImp(true)}>Import</Btn></div>
     {say && <p class="say" role="status">{say}</p>}
     <h2>Made by you</h2>{mine.length ? <ul class="rows">{mine.map(d => <Row key={d.id} d={d} />)}</ul> : <p class="muted">Nothing here yet. Tap New deck to make one for your next lesson.</p>}
     <h2>Built in</h2><ul class="rows">{built.map(d => <Row key={d.id} d={d} />)}</ul>
     <Btn kind="link" onClick={() => setAsk('restore')}>Restore the original decks</Btn>
     {menu && !ask && <Sheet title={menu.name} onClose={() => setMenu(null)}><div class="menu">
-      <Btn icon="share" onClick={() => send(menu)}>Send to another phone</Btn><p class="muted">They open Yalla Guess!, tap My Decks, then Import, and choose the file.</p>
+      {!TRIAL && <><Btn icon="share" onClick={() => send(menu)}>Send to another phone</Btn><p class="muted">They open {brand.name}, tap My Decks, then Import, and choose the file.</p></>}
       <Btn kind="quiet" icon="edit" onClick={() => go('deck:' + menu.id)}>Edit words</Btn><Btn kind="quiet" icon="plus" onClick={() => copy(menu)}>Duplicate</Btn>
-      <div class="two"><Btn kind="quiet" onClick={() => { download(fileName(menu) + '.csv', toCsv(menu), 'text/csv'); setMenu(null); }}>Save as CSV</Btn><Btn kind="quiet" onClick={() => { download(fileName(menu) + '.json', toJson(menu), 'application/json'); setMenu(null); }}>Save as JSON</Btn></div>
+      {!TRIAL && <div class="two"><Btn kind="quiet" onClick={() => { download(fileName(menu) + '.csv', toCsv(menu), 'text/csv'); setMenu(null); }}>Save as CSV</Btn><Btn kind="quiet" onClick={() => { download(fileName(menu) + '.json', toJson(menu), 'application/json'); setMenu(null); }}>Save as JSON</Btn></div>}
       {!menu.builtin ? <Btn kind="coral" icon="bin" onClick={() => setAsk('bin')}>Delete deck</Btn> : menu.edited && <Btn kind="coral" onClick={() => { removeDeck(menu.id); setMenu(null); setSay(`${menu.name} is back to the original.`); }}>Undo my edits to this deck</Btn>}</div></Sheet>}
     {ask === 'bin' && menu && <Ask title={`Delete ${menu.name}?`} text="This cannot be undone. Send or save a copy first if you might need it." yes="Delete" onNo={() => { setAsk(null); setMenu(null); }} onYes={() => { removeDeck(menu.id); setAsk(null); setMenu(null); setSay(`${menu.name} deleted.`); }} />}
     {ask === 'restore' && <Ask title="Restore the original decks?" text="Your edits to the six built-in decks will be removed. Decks you made yourself are not touched." yes="Restore" onNo={() => setAsk(null)} onYes={() => { restoreBuiltins(); setAsk(null); setSay('The six built-in decks are back to the originals.'); }} />}
