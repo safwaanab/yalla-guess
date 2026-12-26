@@ -66,28 +66,6 @@
    "approval": "approved"
   },
   {
-   "id": "family-son",
-   "word": "Son",
-   "arabic": "ابن",
-   "level": "easy",
-   "meaning": "A boy or man, described by who his parents are.",
-   "question": "What makes parents proud of their children?",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "family-daughter",
-   "word": "Daughter",
-   "arabic": "بنت",
-   "level": "easy",
-   "meaning": "A girl or woman, described by who her parents are.",
-   "question": "What makes parents proud of their children?",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
    "id": "family-older-brother",
    "word": "Older brother",
    "arabic": "أخ أكبر",
@@ -100,38 +78,6 @@
    "question": "How can brothers and sisters make each other stronger?",
    "origin": "teacher brief",
    "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "family-younger-sister",
-   "word": "Younger sister",
-   "arabic": "أخت صغرى",
-   "level": "easy",
-   "meaning": "A sister who was born after you.",
-   "question": "What is something you could teach someone younger?",
-   "origin": "teacher brief",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "family-twins",
-   "word": "Twins",
-   "arabic": "توأم",
-   "level": "easy",
-   "meaning": "Two children born to the same mother at the same time.",
-   "question": "What might be the best and hardest things about being a twin?",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "family-baby-cousin",
-   "word": "Baby cousin",
-   "level": "easy",
-   "meaning": "A very young child of your aunt or uncle.",
-   "question": "How should we behave around babies?",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
    "approval": "approved"
   },
   {
@@ -209,28 +155,6 @@
    "approval": "approved"
   },
   {
-   "id": "family-nephew",
-   "word": "Nephew",
-   "arabic": "ابن الأخ / ابن الأخت",
-   "level": "medium",
-   "meaning": "The son of your brother or sister.",
-   "question": "If you had a nephew, what kind of uncle or aunt would you want to be?",
-   "origin": "teacher brief",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "family-niece",
-   "word": "Niece",
-   "arabic": "بنت الأخ / بنت الأخت",
-   "level": "medium",
-   "meaning": "The daughter of your brother or sister.",
-   "question": "If you had a niece, what kind of uncle or aunt would you want to be?",
-   "origin": "teacher brief",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
    "id": "family-grandchildren",
    "word": "Grandchildren",
    "arabic": "أحفاد",
@@ -243,16 +167,6 @@
    "question": "Why might grandchildren feel like a gift?",
    "origin": "draft",
    "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "family-great-grandmother",
-   "word": "Great-grandmother",
-   "level": "medium",
-   "meaning": "The mother of your grandmother or grandfather.",
-   "question": "What would you ask someone who lived 90 years ago?",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
    "approval": "approved"
   },
   {
@@ -474,17 +388,6 @@
    "question": "What helps you to forgive?",
    "origin": "teacher brief",
    "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "family-saying-sorry",
-   "word": "Saying sorry",
-   "arabic": "الاعتذار",
-   "level": "easy",
-   "meaning": "Admitting you were wrong and trying to put it right.",
-   "question": "What makes an apology feel real?",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
    "approval": "approved"
   },
   {

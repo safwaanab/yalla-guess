@@ -157,7 +157,7 @@ test('works offline after one visit and can be installed', async () => {
 
 const SEED = (page, names, mode, phase, log = 9) => page.evaluate(([names, mode, phase, log]) => {
   const k = 'yalla-guess:v1', o = JSON.parse(localStorage.getItem(k));
-  const words = ['family-mother', 'family-father', 'family-maintaining-ties-of-kinship', 'family-cousin', 'family-niece', 'family-nephew', 'family-twins', 'family-relatives', 'family-family-tree'];
+  const words = ['family-mother', 'family-father', 'family-maintaining-ties-of-kinship', 'family-cousin', 'family-maternal-uncle', 'family-paternal-aunt', 'family-grandmother', 'family-relatives', 'family-family-tree'];
   const L = words.slice(0, log).map((id, i) => ({ deckId: 'family', cardId: id, word: id.slice(7).replace(/-/g, ' '), mark: ['correct', 'correct', 'pass'][i % 3] }));
   const T = names.map((_, p) => ({ player: p, round: 1, tiebreak: false, log: L.slice(0, phase === 'winner' ? 4 : p) }));
   o.game = { mode, players: names.map((name, i) => ({ name, look: i % 8, adjust: 0 })), deckIds: ['family'], rules: { secs: 60, rounds: phase === 'board' ? 3 : 1, levels: ['easy', 'medium', 'hard'], penalty: 0, repeat: false }, phase, turns: phase === 'results' ? [] : T, live: { player: 0, round: phase === 'board' ? 2 : 1, tiebreak: false, log: phase === 'results' ? L : [] }, card: null, leftMs: 60000, tie: [], tieTurns: 0 };

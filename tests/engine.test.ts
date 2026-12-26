@@ -4,6 +4,7 @@ import { drawWord, seenKey, wordPool } from '../src/engine/words';
 import { readSwipe, unturn, inEdge } from '../src/engine/swipe';
 import { screenAngle, TiltReader } from '../src/engine/tilt';
 import { parseCsv, pasteWords, readDeckFile, toCsv, toJson } from '../src/engine/deckfile';
+import { BUILTIN } from '../src/content';
 import type { Deck, Game, Mark, Rules } from '../src/engine/types';
 
 const rules: Rules = { secs: 60, rounds: 3, levels: ['easy', 'medium', 'hard'], penalty: 0, repeat: false };
@@ -56,6 +57,14 @@ describe('words', () => {
     const d = deck('a', 9); d.cards[0].off = true;
     expect(wordPool([d], ['easy']).map(p => p.card.id)).toEqual(['c3', 'c6']);
     expect(drawWord([], [], false, null)).toBeNull();
+  });
+});
+describe('approved decks', () => {
+  it('Family and Act It Out cards all have a meaning and a sourced learning point', () => {
+    for (const d of BUILTIN.filter(d => ['family', 'act'].includes(d.id))) {
+      expect(d.cards.length).toBe(d.id === 'family' ? 36 : 28);
+      for (const c of d.cards) expect([c.word, !!(c.meaning && c.point && c.source)]).toEqual([c.word, true]);
+    }
   });
 });
 describe('no farming', () => {

@@ -132,7 +132,7 @@ export function Play({ g }: { g: Game }) {
     counted = false;
     // A page refreshed just as time ran out goes straight to the results.
     if (g.leftMs <= 0) { L.over = true; setGame({ ...g, phase: 'results' }); return; }
-    if (!get().game!.card) setGame(deal(get().game!));
+    if (!wordOf(get().game!)) setGame(deal({ ...get().game!, card: null }));
     if (!get().game!.card) { finish('dry'); return; }
     if (!L.paused) { L.end = performance.now() + g.leftMs; keepAwake(true); }
     const tick = setInterval(() => {

@@ -6,35 +6,6 @@
  "icon": "act",
  "cards": [
   {
-   "id": "act-putting-on-a-thobe",
-   "word": "Putting on a thobe",
-   "level": "easy",
-   "meaning": "Getting dressed in a long robe.",
-   "origin": "teacher brief",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "act-looking-for-your-shoes-at-the-masjid",
-   "word": "Looking for your shoes at the masjid",
-   "level": "medium",
-   "meaning": "Trying to find your pair on a full shoe rack.",
-   "origin": "teacher brief",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "act-trying-to-wake-up-for-fajr",
-   "word": "Trying to wake up for Fajr",
-   "arabic": "الاستيقاظ لصلاة الفجر",
-   "level": "easy",
-   "meaning": "Getting out of bed for the first prayer of the day.",
-   "question": "What helps you wake up for Fajr?",
-   "origin": "teacher brief",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
    "id": "act-carrying-shopping-for-your-mum",
    "word": "Carrying shopping for your mum",
    "level": "easy",
@@ -46,26 +17,6 @@
    "question": "Who could you carry something for this week?",
    "origin": "teacher brief",
    "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "act-riding-a-camel",
-   "word": "Riding a camel",
-   "arabic": "ركوب الجمل",
-   "level": "easy",
-   "meaning": "Sitting up high on a camel as it walks.",
-   "origin": "teacher brief",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "act-packing-for-umrah",
-   "word": "Packing for Umrah",
-   "level": "medium",
-   "meaning": "Getting your bags ready for a trip to Makkah.",
-   "question": "What would you make du'a for in Makkah?",
-   "origin": "teacher brief",
-   "verification": "everyday, no religious claim",
    "approval": "approved"
   },
   {
@@ -84,16 +35,6 @@
    "approval": "approved"
   },
   {
-   "id": "act-eating-a-date",
-   "word": "Eating a date",
-   "arabic": "أكل التمر",
-   "level": "easy",
-   "meaning": "Enjoying a sweet fruit with a stone inside.",
-   "origin": "teacher brief",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
    "id": "act-drinking-zamzam",
    "word": "Drinking Zamzam",
    "arabic": "شرب زمزم",
@@ -106,15 +47,6 @@
    "question": "How did his mother show trust in Allah?",
    "origin": "teacher brief",
    "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "act-trying-not-to-fall-asleep-in-class",
-   "word": "Trying not to fall asleep in class",
-   "level": "easy",
-   "meaning": "Fighting to keep your eyes open.",
-   "origin": "teacher brief",
-   "verification": "everyday, no religious claim",
    "approval": "approved"
   },
   {
@@ -218,17 +150,6 @@
    "approval": "approved"
   },
   {
-   "id": "act-getting-ready-for-eid",
-   "word": "Getting ready for Eid",
-   "arabic": "الاستعداد للعيد",
-   "level": "medium",
-   "meaning": "Washing, dressing up and getting excited for Eid.",
-   "question": "What does your family do on Eid morning?",
-   "origin": "teacher brief",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
    "id": "act-making-wudu",
    "word": "Making wudu",
    "arabic": "الوضوء",
@@ -255,15 +176,6 @@
    "sourceUrl": "https://sunnah.com/bukhari:887",
    "origin": "draft",
    "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "act-rolling-out-a-prayer-mat",
-   "word": "Rolling out a prayer mat",
-   "level": "easy",
-   "meaning": "Getting your place ready for prayer.",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
    "approval": "approved"
   },
   {
@@ -351,15 +263,6 @@
    "sourceUrl": "https://sunnah.com/bukhari:5376",
    "origin": "draft",
    "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "act-eating-food-that-is-too-spicy",
-   "word": "Eating food that is too spicy",
-   "level": "easy",
-   "meaning": "Your mouth is on fire!",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
    "approval": "approved"
   },
   {
@@ -465,24 +368,6 @@
    "approval": "approved"
   },
   {
-   "id": "act-rocking-a-baby-to-sleep",
-   "word": "Rocking a baby to sleep",
-   "level": "easy",
-   "meaning": "Gently getting a little one to drift off.",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "act-calling-your-grandparents-on-video",
-   "word": "Calling your grandparents on video",
-   "level": "easy",
-   "meaning": "Trying to fit everyone on the screen.",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
    "id": "act-two-people-making-up-after-an-argument",
    "word": "Two people making up after an argument",
    "arabic": "الصلح",
@@ -524,56 +409,6 @@
    "question": "When is it hardest to keep your voice down?",
    "origin": "draft",
    "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "act-learning-to-write-arabic-letters",
-   "word": "Learning to write Arabic letters",
-   "arabic": "تعلم الكتابة العربية",
-   "level": "medium",
-   "meaning": "Copying letters from right to left.",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "act-memorising-a-surah",
-   "word": "Memorising a surah",
-   "arabic": "حفظ سورة",
-   "level": "medium",
-   "meaning": "Repeating and repeating until you know it by heart.",
-   "question": "Which surah would you like to learn next?",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "act-getting-on-a-plane-for-hajj",
-   "word": "Getting on a plane for Hajj",
-   "level": "medium",
-   "meaning": "Starting the big journey.",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "act-being-squashed-on-a-busy-bus",
-   "word": "Being squashed on a busy bus",
-   "level": "easy",
-   "meaning": "Holding on tight with no space to move.",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "act-waiting-for-the-adhan-at-iftar",
-   "word": "Waiting for the adhan at iftar",
-   "arabic": "انتظار أذان المغرب",
-   "level": "medium",
-   "meaning": "Watching the clock when you are hungry.",
-   "question": "What do you do in the last ten minutes?",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
    "approval": "approved"
   }
  ],
