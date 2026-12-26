@@ -18,6 +18,6 @@ export function startNav() {
 }
 export function useRoute() {
   const [r, setR] = useState(route);
-  useEffect(() => { const f = () => setR(route); subs.add(f); return () => { subs.delete(f); }; }, []);
+  useEffect(() => { const f = () => setR(route); subs.add(f); f(); return () => { subs.delete(f); }; }, []);
   return r;
 }

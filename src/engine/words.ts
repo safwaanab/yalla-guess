@@ -9,14 +9,17 @@ export function wordPool(decks: Deck[], levels: Level[]): Pick[] {
     .map(card => ({ deck, card })));
 }
 
+export const wordKey = (word: string) => word.trim().toLowerCase();
 export const seenKey = (p: Pick) => `${p.deck.id}/${p.card.id}`;
 
 /**
  * Draws the next word. A word is not repeated until every word in the pool has been seen.
+ * Words in `blocked` never come up; null means there is nothing left to draw.
  * A level is chosen first, then a word, so a mix of levels stays balanced.
  */
-export function drawWord(pool: Pick[], seen: string[], repeat: boolean, last: string | null, rand: () => number = Math.random):
+export function drawWord(pool: Pick[], seen: string[], repeat: boolean, last: string | null, rand: () => number = Math.random, blocked: Set<string> = new Set()):
   { pick: Pick; seen: string[] } | null {
+  pool = pool.filter(p => !blocked.has(wordKey(p.card.word)));
   if (!pool.length) return null;
   const seenSet = new Set(seen);
   let options = repeat ? pool : pool.filter(p => !seenSet.has(seenKey(p)));

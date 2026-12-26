@@ -155,6 +155,47 @@ test('works offline after one visit and can be installed', async () => {
   const fonts = await p.page.evaluate(async () => (await document.fonts.load('700 40px "Baloo Bhaijaan 2 Variable"', 'Salah')).map(f => f.status)); assert.deepEqual(fonts, ['loaded']); await p.ctx.close();
 });
 
+const SEED = (page, names, mode, phase, log = 9) => page.evaluate(([names, mode, phase, log]) => {
+  const k = 'yalla-guess:v1', o = JSON.parse(localStorage.getItem(k));
+  const words = ['family-mother', 'family-father', 'family-maintaining-ties-of-kinship', 'family-cousin', 'family-niece', 'family-nephew', 'family-twins', 'family-relatives', 'family-family-tree'];
+  const L = words.slice(0, log).map((id, i) => ({ deckId: 'family', cardId: id, word: id.slice(7).replace(/-/g, ' '), mark: ['correct', 'correct', 'pass'][i % 3] }));
+  const T = names.map((_, p) => ({ player: p, round: 1, tiebreak: false, log: L.slice(0, phase === 'winner' ? 4 : p) }));
+  o.game = { mode, players: names.map((name, i) => ({ name, look: i % 8, adjust: 0 })), deckIds: ['family'], rules: { secs: 60, rounds: phase === 'board' ? 3 : 1, levels: ['easy', 'medium', 'hard'], penalty: 0, repeat: false }, phase, turns: phase === 'results' ? [] : T, live: { player: 0, round: phase === 'board' ? 2 : 1, tiebreak: false, log: phase === 'results' ? L : [] }, card: null, leftMs: 60000, tie: [], tieTurns: 0 };
+  localStorage.setItem(k, JSON.stringify(o));
+}, [names, mode, phase, log]);
+const NAMES = ['The Falcons', 'Lanterns', 'Crescents', 'Mountain Climbers', 'Palms', 'Compasses', 'Stars', 'Suns'];
+for (const [w, h] of [[844, 390], [667, 375], [740, 340]]) test(`landscape ${w}x${h}: results, scoreboard and winner fit one screen`, async () => {
+  const p = await open({ ...PHONE, viewport: { width: w, height: h } }); await p.tap('Got it');
+  for (const n of [2, 4, 8]) for (const phase of ['results', 'board', 'winner']) {
+    await SEED(p.page, NAMES.slice(0, n), 'team', phase); await p.page.reload(); if (phase === 'winner') await p.page.evaluate(() => { history.replaceState({ r: 'game' }, ''); }); 
+    if (phase === 'winner') { await p.page.evaluate(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { r: 'game' } }))); } else await p.tap('Carry on your game');
+    await p.page.locator('.onescreen, .winner').waitFor(); await p.page.waitForTimeout(500);
+    const bad = await p.page.evaluate(phase => {
+      const out = [], H = innerHeight, W = innerWidth, d = document.documentElement;
+      if (d.scrollHeight > H + 1 || d.scrollWidth > W + 1) out.push(`page scrolls ${d.scrollWidth}x${d.scrollHeight}`);
+      const q = phase === 'results' ? 'h1, .burst, .score-side, .foot .btn' : phase === 'board' ? 'h1, .ranks li, .foot .btn' : 'h1, .trophy, .ranks li, .btn';
+      for (const e of document.querySelectorAll(q)) { const r = e.getBoundingClientRect(); if (r.top < -1 || r.left < -1 || r.bottom > H + 1 || r.right > W + 1) out.push(`${e.textContent.slice(0, 20)} is off screen (${Math.round(r.top)} to ${Math.round(r.bottom)})`); }
+      const list = document.querySelector('.ranks'); if (list && list.scrollHeight > list.clientHeight + 1) out.push(`scoreboard scrolls ${list.scrollHeight} in ${list.clientHeight}`);
+      return out;
+    }, phase);
+    await p.shot(`90-${w}-${phase}-${n}`); assert.equal(bad.join('; '), '', `${phase} with ${n} teams`);
+  }
+  await p.ctx.close();
+});
+
+test('a two-word deck cannot be farmed', async () => {
+  const p = await open(); await p.tap('Got it');
+  await p.page.evaluate(() => { const k = 'yalla-guess:v1', o = JSON.parse(localStorage.getItem(k)); o.settings.repeat = true; o.decks = { deck_x: { id: 'deck_x', name: 'Two words', colour: '#FFD447', icon: 'Stars', cards: [{ id: 'a', word: 'One', level: 'easy' }, { id: 'b', word: 'Two', level: 'easy' }] } }; o.order = ['deck_x']; o.picked = ['deck_x']; localStorage.setItem(k, JSON.stringify(o)); }); await p.page.reload();
+  await p.tap('Play', true); await p.page.locator('.m2').click(); await p.tap('Next with'); await p.has('Nobody can score the same word twice'); await p.tap('Start game');
+  for (const t of [1, 2]) { await toPlay(p); for (let k = 0; k < 2; k++) { await p.drag(200, 400, -120, 0); await p.page.waitForTimeout(440); } await p.has('every word!'); await p.has('accuracy'); assert.deepEqual((await log(p)).map(a => a.mark), ['correct', 'correct']); await p.tap('Next:'); }
+  await p.has('already guessed every word'); await p.shot('95-dry'); await p.tap('Skip turn'); await p.has('Scoreboard'); await p.ctx.close();
+});
+
+test('approved cards show their learning card, and an ended turn says so', async () => {
+  const p = await open(); await p.tap('Got it'); await SEED(p.page, ['A', 'B'], 'team', 'results'); await p.page.reload(); await p.tap('Carry on your game');
+  await p.page.locator('.words button').nth(2).click(); await p.has('Sahih al-Bukhari 5986'); await p.has('Talk about it'); await p.shot('96-learn'); await p.tap('Close'); await p.tap('Next: B'); await toPlay(p); await p.tap('Pause'); await p.tap('End this turn'); await p.has('Turn ended'); assert.equal(await p.page.getByText('Time ran out').count(), 0); await p.ctx.close();
+});
+
 test('small and large phones: nothing cut off, long words stay whole', async () => {
   for (const [w, h] of [[320, 568], [360, 640], [430, 932], [820, 1180]]) {
     const p = await open({ ...PHONE, viewport: { width: w, height: h } }); await p.fits(`home ${w}`); if (w === 320) await p.shot('80-small-home'); await p.tap('Got it');

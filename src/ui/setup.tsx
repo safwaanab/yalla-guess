@@ -87,6 +87,7 @@ export function Setup() {
   const freeLook = () => TEAM_LOOKS.findIndex((_, i) => !list.some(t => t.look === i));
   const add = () => { const f = freeLook(), look = f < 0 ? list.length % TEAM_LOOKS.length : f; set({ [key]: [...list, { look, name: mode === 'solo' ? `Player ${list.length + 1}` : TEAM_LOOKS[look].name }] }); };
   const nextLook = (i: number) => { for (let k = 1; k <= TEAM_LOOKS.length; k++) { const l = (list[i].look + k) % TEAM_LOOKS.length; if (!list.some((t, j) => j !== i && t.look === l)) return update(i, { look: l, ...(list[i].name === TEAM_LOOKS[list[i].look].name ? { name: TEAM_LOOKS[l].name } : {}) }); } };
+  const turns = list.length * s.settings.rounds, few = mode !== 'quick' && words > 0 && words < turns * 6;
   const start = () => {
     const people = mode === 'quick' ? [{ name: 'You', look: 0 }] : list.map((t, i) => ({ look: t.look, name: t.name.trim() || (mode === 'solo' ? `Player ${i + 1}` : TEAM_LOOKS[t.look].name) }));
     const { secs, rounds, levels, penalty, repeat } = get().settings;
@@ -104,6 +105,7 @@ export function Setup() {
       {list.length < max && <button type="button" class="add" onClick={add}><Icon n="plus" s={20} />{mode === 'team' ? 'Add a team' : 'Add a player'}</button>}
       {mode === 'solo' && <small>First names or nicknames are plenty. They stay on this device.</small>}</fieldset>}
     <LevelField /><SecondsField />
+    {few && <p class="muted">{plural(words, 'word')} for {plural(turns, 'turn')}, so some may come round again. Nobody can score the same word twice. Add decks or levels for more.</p>}
     {mode !== 'quick' && <Stepper label="Rounds" hint={`Every ${mode === 'team' ? 'team' : 'player'} plays once a round`} value={s.settings.rounds} min={1} max={10} set={v => setting({ rounds: v })} />}
     <Switch label="Sound" on={s.settings.sound} set={v => setting({ sound: v })} />
     <Switch label="Tilt to answer" hint={hasTilt ? 'Swiping works too' : 'Not available on this device'} disabled={!hasTilt} on={s.settings.controls !== 'swipe'} set={v => setting({ controls: v ? 'both' : 'swipe' })} />

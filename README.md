@@ -20,6 +20,8 @@ npm run e2e      # plays the built game in a browser (set CHROME to a browser pa
 - `src/ui/`: screens. `src/ui/art.ts` holds the drawings.
 - `src/brand.ts`: name, description and contact details. Change it here and everything follows. Run `node scripts/icons.mjs` after changing the logo.
 
+To update the public site, build it and put the contents of `dist/` on the `gh-pages` branch.
+
 To add a deck, add a JSON file and list it in `src/content/index.ts`.
 
 ## Content rules

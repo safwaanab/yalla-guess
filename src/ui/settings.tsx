@@ -22,7 +22,7 @@ export function Settings() {
     <div class="switches"><Switch label="Sound effects" on={s.sound} set={v => setting({ sound: v })} />
       <Switch label="Vibration" hint={canVibrate ? undefined : isApple ? 'iPhones do not allow this in web apps' : 'Not available on this device'} disabled={!canVibrate} on={s.vibrate && canVibrate} set={v => setting({ vibrate: v })} />
       <Switch label="Learning points after rounds" on={s.learn} set={v => setting({ learn: v })} />
-      <Switch label="Repeat words" hint="Off: every word comes up once before any repeats" on={s.repeat} set={v => setting({ repeat: v })} />
+      <Switch label="Repeat words" hint="Quick Play only. Teams and players never score the same word twice." on={s.repeat} set={v => setting({ repeat: v })} />
       <Switch label="Less movement" on={s.reduced} set={v => setting({ reduced: v })} />
       <Switch label="Keep screen awake" on={s.awake} set={v => setting({ awake: v })} /></div>
     {!TRIAL && !isInstalled() && <section class="panel"><h2>Put it on your home screen</h2><p>It opens full screen, works offline and keeps your decks safer.</p>{canInstall() ? <Btn icon="install" onClick={() => void install()}>Install</Btn> : <p>{isApple ? 'In Safari, tap Share, then Add to Home Screen.' : 'Open your browser’s menu and choose Install or Add to home screen.'}</p>}</section>}

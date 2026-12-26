@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptTurn, accuracy, adjust, leaders, mark, newGame, nextTurn, ranking, regrade, score, startTiebreak } from '../src/engine/game';
+import { acceptTurn, accuracy, adjust, blockedWords, leaders, mark, newGame, nextTurn, ranking, regrade, score, startTiebreak } from '../src/engine/game';
 import { drawWord, seenKey, wordPool } from '../src/engine/words';
 import { readSwipe, unturn, inEdge } from '../src/engine/swipe';
 import { screenAngle, TiltReader } from '../src/engine/tilt';
@@ -56,6 +56,34 @@ describe('words', () => {
     const d = deck('a', 9); d.cards[0].off = true;
     expect(wordPool([d], ['easy']).map(p => p.card.id)).toEqual(['c3', 'c6']);
     expect(drawWord([], [], false, null)).toBeNull();
+  });
+});
+describe('no farming', () => {
+  const pool = wordPool([deck('d', 2)], ['easy', 'medium', 'hard']);
+  const draw = (g: Game) => drawWord(pool, [], false, null, Math.random, blockedWords(g));
+  const answer = (g: Game, m: Mark = 'correct') => { const p = draw(g)!.pick; return mark({ ...g, card: { deckId: p.deck.id, cardId: p.card.id } }, m, p.card.word); };
+  it('runs out after each word has come up once in a turn, even after a pass', () => {
+    const g = answer(answer(team(2, { ...rules, repeat: true })), 'pass');
+    expect(draw(g)).toBeNull();
+  });
+  it('never lets a team score a word twice in a game, but gives every team the same chance', () => {
+    let g = acceptTurn(answer(answer(team(2))));
+    expect(draw(g)).not.toBeNull();
+    g = acceptTurn(answer(answer(g), 'pass'));
+    expect(g.live.player).toBe(0); expect(draw(g)).toBeNull();
+    g = acceptTurn(g); expect(draw(g)).not.toBeNull();
+    g = answer(g); expect(draw(g)).toBeNull();
+  });
+  it('counts the same word in two decks as one', () => {
+    const twice = wordPool([deck('d', 1), { ...deck('d', 1), id: 'e' }], ['easy']); const g = answer(team(2));
+    expect(drawWord(twice, [], false, null, Math.random, blockedWords(g))).toBeNull();
+  });
+  it('allows repeats in Quick Play when they are switched on', () => {
+    const g = newGame('quick', [{ name: '', look: 0 }], ['d'], { ...rules, repeat: true });
+    expect(draw(answer(answer(g)))).not.toBeNull();
+  });
+  it('records why a word was left', () => {
+    const g = { ...team(2), card: { deckId: 'd', cardId: 'c0' } }; expect(mark(g, 'unfinished', 'w', 'ended').live.log[0].why).toBe('ended');
   });
 });
 describe('swipes', () => {

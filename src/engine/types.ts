@@ -32,7 +32,7 @@ export interface Deck {
 }
 
 export type Mark = 'correct' | 'pass' | 'unfinished';
-export interface Attempt { cardId: string; deckId: string; word: string; mark: Mark }
+export interface Attempt { cardId: string; deckId: string; word: string; mark: Mark; /** Why a word was left unfinished. */ why?: 'time' | 'ended' }
 export interface Turn { player: number; round: number; tiebreak: boolean; log: Attempt[] }
 export interface Player { name: string; look: number; adjust: number }
 export type Mode = 'quick' | 'team' | 'solo';

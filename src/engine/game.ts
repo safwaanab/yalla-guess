@@ -1,3 +1,4 @@
+import { wordKey } from './words';
 import type { Attempt, Game, Mark, Mode, Player, Rules, Turn } from './types';
 
 const emptyTurn = (player: number, round: number, tiebreak = false): Turn => ({ player, round, tiebreak, log: [] });
@@ -55,9 +56,19 @@ export function nextTurn(g: Game): Turn | null {
   return null;
 }
 
-export function mark(g: Game, m: Mark, word: string): Game {
+/**
+ * Words this player cannot be given now. Nobody meets a word twice in one turn, and a team never
+ * scores the same word twice in a game. Quick Play with "Repeat words" switched on is the exception.
+ */
+export function blockedWords(g: Game): Set<string> {
+  if (g.mode === 'quick' && g.rules.repeat) return new Set();
+  const scored = g.turns.filter(t => t.player === g.live.player).flatMap(t => t.log.filter(a => a.mark === 'correct'));
+  return new Set([...g.live.log, ...scored].map(a => wordKey(a.word)));
+}
+
+export function mark(g: Game, m: Mark, word: string, why?: Attempt['why']): Game {
   if (!g.card) return g;
-  return { ...g, card: null, live: { ...g.live, log: [...g.live.log, { ...g.card, word, mark: m }] } };
+  return { ...g, card: null, live: { ...g.live, log: [...g.live.log, { ...g.card, word, mark: m, ...(why && { why }) }] } };
 }
 
 export function regrade(g: Game, index: number, m: Mark): Game {

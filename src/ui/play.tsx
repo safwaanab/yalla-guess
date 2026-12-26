@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { allDecks, findDeck, get, set, setGame, setting, useStore } from '../store';
 import { askTilt, buzz, enterStage, isTouch, keepAwake, leaveStage, play, unlockSound } from '../device';
 import { guard, go } from '../nav';
-import { mark, rematch } from '../engine/game';
-import { drawWord, wordPool } from '../engine/words';
+import { acceptTurn, blockedWords, mark, rematch } from '../engine/game';
+import { drawWord, wordKey, wordPool } from '../engine/words';
 import { inEdge, minTravel, readSwipe } from '../engine/swipe';
 import { screenAngle, THRESHOLD, TiltReader } from '../engine/tilt';
 import type { Game, Mark } from '../engine/types';
@@ -21,10 +21,11 @@ const deckNames = (g: Game) => {
   return names.length > 2 ? `${names.length} decks shuffled` : names.join(' and ');
 };
 
+const poolOf = (g: Game) => wordPool(allDecks().filter(d => g.deckIds.includes(d.id)), g.rules.levels);
 function deal(g: Game): Game {
-  const pool = wordPool(allDecks().filter(d => g.deckIds.includes(d.id)), g.rules.levels);
+  const pool = poolOf(g);
   const last = g.live.log.at(-1);
-  const d = drawWord(pool, get().seen, g.rules.repeat, last ? `${last.deckId}/${last.cardId}` : null);
+  const d = drawWord(pool, get().seen, g.rules.repeat, last ? `${last.deckId}/${last.cardId}` : null, Math.random, blockedWords(g));
   if (!d) return { ...g, card: null };
   set({ seen: d.seen });
   return { ...g, card: { deckId: d.pick.deck.id, cardId: d.pick.card.id } };
@@ -35,6 +36,7 @@ export function Ready({ g }: { g: Game }) {
   const s = useStore().settings;
   const [tiltNo, setTiltNo] = useState(false);
   const silent = g.deckIds.length === 1 && findDeck(g.deckIds[0])?.silent;
+  const blocked = blockedWords(g), dry = !poolOf(g).some(p => !blocked.has(wordKey(p.card.word)));
   const start = async () => {
     unlockSound(); play('tap');
     if (s.controls !== 'swipe' && !(await askTilt()) && !tiltNo) { setTiltNo(true); return; }
@@ -55,7 +57,8 @@ export function Ready({ g }: { g: Game }) {
       <div class="ways"><span><b class="ok"><Icon n="down" s={32} w={4} /></b>{s.controls === 'tilt' ? 'Tilt' : 'Swipe'} down if correct</span><span><b class="no"><Icon n="up" s={32} w={4} /></b>{s.controls === 'tilt' ? 'Tilt' : 'Swipe'} up to pass</span></div>
       {!isTouch && <p class="muted">On a keyboard: down arrow for correct, up arrow to pass, space to pause.</p>}
       {tiltNo && <p role="alert" class="warn">Tilt is not available, so swipe instead. Tap start again.</p>}
-      <div class="ready-go"><Btn class="xl" onClick={start}>Tap to start</Btn>{isTouch && <Btn kind="quiet" aria-pressed={s.flip} onClick={() => setting({ flip: !s.flip })}>{s.flip ? 'Flipped' : 'Flip'}</Btn>}</div>
+      {dry && <p role="alert" class="warn">{g.mode === 'quick' ? 'There are no words in these decks at this difficulty.' : `${who(g)} ${g.mode === 'team' && /s$/i.test(who(g)) ? 'have' : 'has'} already guessed every word in these decks. Add another deck to keep playing.`}</p>}
+      <div class="ready-go">{dry ? <><Btn class="xl" onClick={() => go(g.mode === 'quick' ? 'decks' : 'change')}>Change decks</Btn>{g.mode !== 'quick' && <Btn kind="quiet" onClick={() => setGame(acceptTurn(g))}>Skip turn</Btn>}</> : <Btn class="xl" onClick={start}>Tap to start</Btn>}{isTouch && !dry && <Btn kind="quiet" aria-pressed={s.flip} onClick={() => setting({ flip: !s.flip })}>{s.flip ? 'Flipped' : 'Flip'}</Btn>}</div>
       <Btn kind="link" onClick={() => go('home')}>Save and go home</Btn>
     </div>
   </main>;
@@ -90,32 +93,33 @@ export function Play({ g }: { g: Game }) {
   const settings = useStore().settings;
   const [left, setLeft] = useState(g.leftMs);
   const [paused, setPaused] = useState(!counted);
-  const [flash, setFlash] = useState<Mark | 'time' | null>(null);
+  const [flash, setFlash] = useState<Mark | 'time' | 'dry' | null>(null);
   const [drag, setDrag] = useState(0);
   // Everything the clock and the gestures need sits in refs, so a slow redraw cannot double-count.
   const live = useRef({ end: performance.now() + g.leftMs, busy: false, over: false, paused: !counted, sec: 99 });
   const L = live.current;
   const leftNow = () => (L.paused ? get().game?.leftMs ?? 0 : Math.max(0, L.end - performance.now()));
 
-  const finish = () => {
+  const finish = (why: 'time' | 'dry' = 'time') => {
     if (L.over) return; L.over = true;
     const now = get().game!;
     const word = now.card && wordOf(now);
     // During the flash the next word has been dealt but nobody has seen it, so it goes back in the pack.
     let done = { ...now, leftMs: 0 };
-    if (now.card && word && !L.busy) done = mark(done, 'unfinished', word);
+    if (now.card && word && !L.busy) done = mark(done, 'unfinished', word, 'time');
     else if (now.card) { const k = `${now.card.deckId}/${now.card.cardId}`; set(s => ({ seen: s.seen.filter(x => x !== k) })); done = { ...done, card: null }; }
     setGame(done);
-    play('end'); buzz([120, 80, 200]); setFlash('time');
+    play('end'); buzz([120, 80, 200]); setFlash(why);
     setTimeout(() => { keepAwake(false); void leaveStage(); setGame({ ...get().game!, phase: 'results' }); }, 1100);
   };
   const answer = (m: 'correct' | 'pass') => {
     if (L.busy || L.over || L.paused) return;
     const now = get().game!; if (!now.card) return;
     L.busy = true;
-    setGame(deal({ ...mark(now, m, wordOf(now) ?? ''), leftMs: leftNow() }));
+    const next = deal({ ...mark(now, m, wordOf(now) ?? ''), leftMs: leftNow() });
+    setGame(next);
     play(m); buzz(m === 'correct' ? 40 : [20, 40, 20]); setFlash(m);
-    setTimeout(() => { L.busy = false; if (!L.over) setFlash(null); }, FLASH_MS);
+    setTimeout(() => { L.busy = false; if (L.over) return; if (next.card) setFlash(null); else finish('dry'); }, FLASH_MS);
   };
   const pause = () => {
     if (L.over || L.paused) return;
@@ -129,6 +133,7 @@ export function Play({ g }: { g: Game }) {
     // A page refreshed just as time ran out goes straight to the results.
     if (g.leftMs <= 0) { L.over = true; setGame({ ...g, phase: 'results' }); return; }
     if (!get().game!.card) setGame(deal(get().game!));
+    if (!get().game!.card) { finish('dry'); return; }
     if (!L.paused) { L.end = performance.now() + g.leftMs; keepAwake(true); }
     const tick = setInterval(() => {
       if (L.paused || L.over) return;
@@ -204,10 +209,10 @@ export function Play({ g }: { g: Game }) {
       <i class="timebar" style={{ transform: `scaleX(${left / (g.rules.secs * 1000)})` }} />
     </div>
     {flash && <div class={`flash ${flash}`} role="status">{flash === 'correct' ? <><svg viewBox="0 0 100 100" aria-hidden="true"><Star fill="#16213E" /><path d="M31 51l13 13 25-27" fill="none" stroke="#16C79A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" /></svg><b>Correct!<small>+1 point</small></b></>
-      : flash === 'pass' ? <><Icon n="skip" s={200} w={3.4} /><b>Pass<small>{g.rules.penalty ? '1 point off' : 'Next word'}</small></b></> : <b>Time’s up!</b>}</div>}
+      : flash === 'pass' ? <><Icon n="skip" s={200} w={3.4} /><b>Pass<small>{g.rules.penalty ? '1 point off' : 'Next word'}</small></b></> : <b class="end">{flash === 'dry' ? 'That’s every word!' : 'Time’s up!'}</b>}</div>}
     {paused && <div class="pause" role="dialog" aria-label="Paused"><h1>Paused</h1><p>{secs} seconds left. The word is hidden until you carry on.</p>
       <div class="pause-btns"><Btn autofocus icon="play" onClick={resume}>Carry on</Btn>
-        <Btn kind="gold" onClick={() => { const n = get().game!; const w = wordOf(n); void leaveStage(); setGame({ ...(n.card && w ? mark(n, 'unfinished', w) : n), phase: 'results' }); }}>End this turn</Btn>
+        <Btn kind="gold" onClick={() => { const n = get().game!; const w = wordOf(n); void leaveStage(); setGame({ ...(n.card && w ? mark(n, 'unfinished', w, 'ended') : n), phase: 'results' }); }}>End this turn</Btn>
         <Btn kind="quiet" onClick={() => { void leaveStage(); go('home'); }}>Save and go home</Btn></div></div>}
   </Stage>;
 }
