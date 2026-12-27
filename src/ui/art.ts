@@ -58,6 +58,7 @@ export const ICONS: Record<string, string> = {
  "check": "M5 13l5 5L19 7",
  "skip": "M5 6l7 6-7 6M13 6l7 6-7 6",
  "gear": "M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6",
+ "undo": "M9 5L4 10l5 5M4 10h10a5.500 5.500 0 0 1 0 11h-4",
  "plus": "M12 5v14M5 12h14",
  "search": "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5",
  "share": "M12 15V4M8 8l4-4 4 4M5 13v7h14v-7",

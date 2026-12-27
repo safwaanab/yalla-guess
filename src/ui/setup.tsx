@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { allDecks, get, saveFailed, set, setGame, setting, useStore } from '../store';
 import { hasTilt, isTouch, TRIAL } from '../device';
 import { go } from '../nav';
-import { acceptTurn, newGame, worthKeeping } from '../engine/game';
+import { acceptTurn, mainTurns, newGame, wordsNeeded, worthKeeping } from '../engine/game';
 import { supplyOf } from '../deal';
 import { wordPool } from '../engine/words';
 import { LEVELS, type Deck, type Level, type Mode } from '../engine/types';
@@ -60,8 +60,9 @@ export function Decks({ change = false }: { change?: boolean }) {
   const trial = (ids: string[]) => supplyOf({ ...g!, deckIds: ids, rules: { ...g!.rules, levels } });
   const now = change && g ? trial(picked) : null, up = g && g.mode !== 'quick' ? g.players[(g.phase === 'results' ? acceptTurn(g) : g).live.player].name : '';
   const left = (d: Deck) => (change && g ? trial([d.id]).open : undefined);
+  const short = now && g && g.mode !== 'quick' && now.open >= 12 && now.total < wordsNeeded(g.rules.rounds * g.players.length - mainTurns(g.phase === 'results' ? acceptTurn(g) : g), g.rules.secs);
   const done = () => { set({ picked }); if (change && g) { setGame({ ...g, deckIds: picked, rules: { ...g.rules, levels } }); go('game'); } else go('setup'); };
-  if (now) return <Page title="Decks and difficulty" back="game" cls="change" foot={<><p class={`ready-count ${now.open < 12 ? 'warn' : ''}`} role="status"><b>{now.open}</b> {now.open === 1 ? 'card' : 'cards'} ready{up && ` for ${up}`}{now.state === 'used' ? '. They have guessed all of these.' : now.state === 'none' && picked.length ? '. Try another difficulty.' : ''}</p><Btn class="wide" disabled={!now.open} onClick={done}>{!picked.length ? 'Pick a deck' : 'Use these cards'}</Btn></>}>
+  if (now) return <Page title="Decks and difficulty" back="game" cls="change" foot={<><p class={`ready-count ${now.open < 12 ? 'warn' : ''}`} role="status"><b>{now.open}</b> {now.open === 1 ? 'card' : 'cards'} ready{up && ` for ${up}`}{now.state === 'used' ? '. They have guessed all of these.' : now.state === 'none' && picked.length ? '. Try another difficulty.' : short ? '. May run out before the end.' : ''}</p><Btn class="wide" disabled={!now.open} onClick={done}>{!picked.length ? 'Pick a deck' : 'Use these cards'}</Btn></>}>
     <LevelSeg levels={levels} set={setLevels} />
     <div class="tiles">{[...built, ...mine].map(d => <DeckTile key={d.id} d={d} on={picked.includes(d.id)} open={left(d)} onClick={() => toggle(d.id)} />)}</div>
   </Page>;
@@ -100,7 +101,7 @@ export function Setup() {
   const freeLook = () => TEAM_LOOKS.findIndex((_, i) => !list.some(t => t.look === i));
   const add = () => { const f = freeLook(), look = f < 0 ? list.length % TEAM_LOOKS.length : f; set({ [key]: [...list, { look, name: mode === 'solo' ? `Player ${list.length + 1}` : TEAM_LOOKS[look].name }] }); };
   const nextLook = (i: number) => { for (let k = 1; k <= TEAM_LOOKS.length; k++) { const l = (list[i].look + k) % TEAM_LOOKS.length; if (!list.some((t, j) => j !== i && t.look === l)) return update(i, { look: l, ...(list[i].name === TEAM_LOOKS[list[i].look].name ? { name: TEAM_LOOKS[l].name } : {}) }); } };
-  const turns = list.length * s.settings.rounds, few = mode !== 'quick' && words > 0 && words < turns * 6;
+  const turns = list.length * s.settings.rounds, need = wordsNeeded(turns, s.settings.secs), few = mode !== 'quick' && words > 0 && words < need;
   const start = () => {
     const people = mode === 'quick' ? [{ name: 'You', look: 0 }] : list.map((t, i) => ({ look: t.look, name: t.name.trim() || (mode === 'solo' ? `Player ${i + 1}` : TEAM_LOOKS[t.look].name) }));
     const { secs, rounds, levels, penalty, repeat } = get().settings;
@@ -118,7 +119,7 @@ export function Setup() {
       {list.length < max && <button type="button" class="add" onClick={add}><Icon n="plus" s={20} />{mode === 'team' ? 'Add a team' : 'Add a player'}</button>}
       {mode === 'solo' && <small>First names or nicknames are plenty. They stay on this device.</small>}</fieldset>}
     <LevelField /><SecondsField />
-    {few && <p class="muted">{plural(words, 'word')} for {plural(turns, 'turn')}, so some may come round again. Nobody can score the same word twice. Add decks or levels for more.</p>}
+    {few && <p class="few" role="status"><b>Too few cards for this match.</b> You have {words}. {plural(turns, 'turn')} could need about {need}, so some may come round again. Nobody can score the same word twice. Add decks or a difficulty, or play fewer rounds.</p>}
     {mode !== 'quick' && <Stepper label="Rounds" hint={`Every ${mode === 'team' ? 'team' : 'player'} plays once a round`} value={s.settings.rounds} min={1} max={10} set={v => setting({ rounds: v })} />}
     <Switch label="Sound" on={s.settings.sound} set={v => setting({ sound: v })} />
     <Switch label="Tilt to answer" hint={hasTilt ? 'Swiping works too' : 'Not available on this device'} disabled={!hasTilt} on={s.settings.controls !== 'swipe'} set={v => setting({ controls: v ? 'both' : 'swipe' })} />
@@ -127,10 +128,16 @@ export function Setup() {
 }
 
 export function How() {
-  const steps: [string, string][] = [['Hold it up', 'One player holds the phone sideways on their forehead, with the screen facing the team.'], ['Give clues', 'The team describes the word without saying it, or any part of it. For Act It Out, they act silently.'], ['Swipe down', 'The player guessed it. One point, and the next word appears.'], ['Swipe up', 'Too hard? Pass and move on.'], ['Beat the clock', 'When time runs out, check the words, fix any mistakes and pass the phone on.']];
+  const steps: [string, string][] = [['Hold it up', 'One player holds the phone sideways on their forehead, with the screen facing the team.'], ['Give clues', 'The team describes the word on the screen. For a gold Act It Out card, they act it instead.'], ['Swipe down', 'The player guessed it. One point, and the next word appears.'], ['Swipe up', 'Too hard? Pass and move on.'], ['Beat the clock', 'When time runs out, check the words, fix any mistakes and pass the phone on. Swiped by accident? Hold the undo button.']];
   return <Page title="How to play" back="home" foot={<Btn class="wide" onClick={() => go('modes')}>Play</Btn>}>
     <ol class="steps">{steps.map(([t, d], i) => <li key={t}><i class={i === 2 ? 'ok' : i === 3 ? 'no' : ''}><Icon n={['swap', 'book', 'down', 'up', 'check'][i]} s={28} w={3.6} /></i><div><b>{t}</b><p>{d}</p></div></li>)}</ol>
-    <section class="panel"><h2>Good manners</h2><p>Describe the Prophets, peace be upon them, with respect and never act them out. Keep clues kind when you talk about family.</p></section>
+    <section class="panel"><h2>What counts as right?</h2><p>A close answer counts if it means the same thing. It does not have to match the card word for word.</p>
+      <p class="eg"><b>The card says “Visiting someone who is ill”.</b> “Going to see a sick friend” is right. “Being ill” is not close enough.</p>
+      <p>If you can’t agree, your teacher or the person chosen as referee decides, and their answer is final.</p></section>
+    <section class="panel"><h2>Fair clues</h2><ul><li>Don’t say the answer, or a big part of it.</li><li>Don’t spell it out or give its first letter.</li><li>No rhyming clues, such as “it sounds like…”.</li></ul>
+      <p class="eg"><b>The card says “Family tree”.</b> “A drawing that shows all your relatives” is a fair clue. “It’s a something tree” gives away half the answer.</p></section>
+    <section class="panel"><h2>Act It Out</h2><p>Stay completely silent. No words, no sounds and no mouthing. Pointing and miming are fine.</p><p>Never act out a Prophet. When a Prophet’s name comes up, describe him in words, with respect.</p></section>
+    <section class="panel"><h2>Good manners</h2><p>Speak about the Prophets, peace be upon them, with respect. Keep clues kind when you talk about family.</p></section>
     <section class="panel"><h2>Tips</h2><ul><li>Swipe anywhere on the screen, but start away from the very edge.</li><li>No sound on an iPhone? Switch off silent mode.</li>{!isTouch && <li>On a laptop or projector use the arrow keys: down for correct, up to pass, space to pause.</li>}</ul></section>
   </Page>;
 }

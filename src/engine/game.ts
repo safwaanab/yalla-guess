@@ -70,8 +70,17 @@ export function decider(g: Game): { score: number; level: number; points: number
 }
 export const leaders = (g: Game) => ranking(g).filter(r => r.place === 1).map(r => r.player);
 
-const mainTurns = (g: Game) => g.turns.filter(t => !t.tiebreak).length;
-export const roundsDone = (g: Game) => Math.floor(mainTurns(g) / g.players.length);
+/** Points in each regular round so far; null for a round this player has not played yet. */
+export const roundScores = (g: Game, player: number): (number | null)[] => Array.from({ length: g.rules.rounds }, (_, i) => {
+  const t = g.turns.find(t => !t.tiebreak && t.player === player && t.round === i + 1);
+  return t ? turnScore(t.log, g.rules.penalty) : null;
+});
+/** Turns still to play in this round or tie-breaker, counting the one under way. */
+export const turnsLeft = (g: Game) => (g.live.tiebreak ? g.tie.length - g.tieTurns : g.players.length - (mainTurns(g) % g.players.length));
+/** Roughly how many words a match gets through: one every eight seconds, and never fewer than four a turn. */
+export const wordsNeeded = (turns: number, secs: number) => turns * Math.max(4, Math.ceil(secs / 8));
+
+export const mainTurns = (g: Game) => g.turns.filter(t => !t.tiebreak).length;
 export const mainDone = (g: Game) => mainTurns(g) >= g.rules.rounds * g.players.length;
 
 /** Who plays next, or null when the game (or the current tie-breaker) is over. */
@@ -98,6 +107,12 @@ export function blockedWords(g: Game): Set<string> {
 export function mark(g: Game, m: Mark, word: string, why?: Attempt['why']): Game {
   if (!g.card) return g;
   return { ...g, card: null, live: { ...g.live, log: [...g.live.log, { ...g.card, word, mark: m, ...(why && { why }) }] } };
+}
+
+/** Takes back the last answer and puts its word on screen again. The word that was showing goes back in the pack. */
+export function undoLast(g: Game): Game {
+  const last = g.live.log.at(-1);
+  return last ? { ...g, card: { deckId: last.deckId, cardId: last.cardId }, live: { ...g.live, log: g.live.log.slice(0, -1) } } : g;
 }
 
 export function regrade(g: Game, index: number, m: Mark): Game {

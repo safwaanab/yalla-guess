@@ -2,13 +2,14 @@ import { useEffect, useState } from 'preact/hooks';
 import { findCard, findDeck, setGame, useStore } from '../store';
 import { play } from '../device';
 import { go } from '../nav';
-import { acceptTurn, accuracy, adjust, adjustTie, count, decider, leaders, nextTurn, ranking, regrade, roundsDone, startTiebreak, turnScore } from '../engine/game';
+import { acceptTurn, accuracy, adjust, adjustTie, count, decider, leaders, mainTurns, nextTurn, ranking, regrade, roundScores, startTiebreak, turnScore } from '../engine/game';
 import type { Attempt, Game, Mark } from '../engine/types';
 import { Art, Ask, Btn, Icon, IconBtn, Page, Seg, Sheet, Star, TeamBadge } from './bits';
 import { replay } from './play';
 import { TROPHY } from './art';
 
 const LOOK: Record<Mark, [string, string, string]> = { correct: ['ok', 'check', 'Correct'], pass: ['no', 'skip', 'Passed'], unfinished: ['un', 'dots', 'Not counted'] };
+const MARKS: Mark[] = ['correct', 'pass', 'unfinished'];
 const said = (a: Attempt) => (a.mark !== 'unfinished' ? LOOK[a.mark][2] : a.why === 'time' ? 'Time ran out' : a.why === 'ended' ? 'Turn ended' : 'Not counted');
 const praise = (n: number) => (n === 0 ? 'Good try' : n < 4 ? 'Nice one' : n < 8 ? 'Great round' : 'MashaAllah, brilliant');
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -32,36 +33,42 @@ export function Results({ g }: { g: Game }) {
           <Btn kind="quiet" onClick={() => go(g.mode === 'quick' ? 'decks' : 'change')}>Change deck</Btn><Btn kind="quiet" onClick={() => go('home')}>Home</Btn></div>}</>}>
     <div class="score-top"><div class="burst"><Star fill="#FFD447" /><p><b>{right}</b>correct</p></div>
       <div class="score-side"><p><b>{passes}</b> {passes === 1 ? 'pass' : 'passes'}</p>{acc !== null && <p><b>{acc}%</b> accuracy</p>}{g.rules.penalty > 0 && <p><b>{turnScore(log, 1)}</b> {Math.abs(turnScore(log, 1)) === 1 ? 'point' : 'points'}</p>}</div></div>
-    {log.length ? <div class="words-side"><p class="muted tip"><Icon n="book" s={20} />{s.learn ? 'Tap a word to learn more or fix a mistake' : 'Tap a word to fix a mistake'}</p>
-      <ul class="words">{log.map((a, i) => <li key={i}><button type="button" onClick={() => setOpen(i)}><i class={LOOK[a.mark][0]}><Icon n={LOOK[a.mark][1]} s={22} w={4} /></i><span>{a.word}</span><small>{said(a)}</small></button></li>)}</ul></div>
+    {log.length ? <div class="words-side"><p class="muted tip"><Icon n="book" s={20} />{s.learn ? 'Learn about a word, or tap its mark to fix it' : 'Tap a mark to fix a mistake'}</p>
+      <ul class="words">{log.map((a, i) => <li key={i}>{s.learn && <button type="button" class="info" aria-label={`Learn about ${a.word}`} onClick={() => setOpen(i)}><Icon n="book" s={22} /></button>}
+        <span class="w">{a.word}<small>{said(a)}</small></span>
+        <span class="fix" role="group" aria-label={`Answer for ${a.word}`}>{MARKS.map(m => <button type="button" key={m} class={LOOK[m][0]} aria-label={m === 'unfinished' ? 'Don’t count' : LOOK[m][2]} title={m === 'unfinished' ? 'Don’t count' : LOOK[m][2]} aria-pressed={a.mark === m} onClick={() => { play('tap'); setGame(regrade(g, i, m)); }}><Icon n={LOOK[m][1]} s={20} w={4} /></button>)}</span></li>)}</ul></div>
       : <p class="muted">No words were played this turn.</p>}
-    {open !== null && <WordSheet a={log[open]} learn={s.learn} onClose={() => setOpen(null)} onMark={m => { setGame(regrade(g, open, m)); }} />}
+    {open !== null && <WordSheet a={log[open]} onClose={() => setOpen(null)} />}
     {ask && <AskRestart g={g} onNo={() => setAsk(false)} />}
   </Page>;
 }
 
-function WordSheet({ a, learn, onClose, onMark }: { a: Attempt; learn: boolean; onClose: () => void; onMark: (m: Mark) => void }) {
+export function WordSheet({ a, onClose }: { a: Pick<Attempt, 'cardId' | 'deckId' | 'word'>; onClose: () => void }) {
   const c = findCard(a.deckId, a.cardId), d = findDeck(a.deckId);
   const has = c && (c.meaning || c.point || c.question);
   return <Sheet title={a.word} onClose={onClose} cls="paper">
     <div class="learn">
       {(c?.arabic || c?.honorific) && <p class="ar" lang="ar" dir="rtl">{c.arabic ?? c.honorific}</p>}
-      {learn && has && <>
+      {has && <>
         {c.meaning && <section><h3>Meaning</h3><p>{c.meaning}</p></section>}
         {c.point && <section><h3>Learning point</h3><p>{c.point}</p>{c.source && <p class="src">{c.pointKind === 'quote' ? 'From' : 'Summary of'} {c.sourceUrl ? <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer">{c.source}</a> : c.source}</p>}</section>}
         {c.question && <section class="talk"><h3>Talk about it</h3><p>{c.question}</p></section>}</>}
-      {learn && !has && <p class="soft">There is no learning card for this word yet.{d && !d.builtin ? ' You can add one in My Decks.' : ''}</p>}
-      <h3>Fix this answer</h3>
-      <div class="three marks">{(['correct', 'pass', 'unfinished'] as Mark[]).map(m => <button type="button" key={m} class={LOOK[m][0]} aria-pressed={a.mark === m} onClick={() => { play('tap'); onMark(m); }}><Icon n={LOOK[m][1]} s={20} w={4} />{m === 'unfinished' ? 'Don’t count' : LOOK[m][2]}</button>)}</div>
+      {!has && <p class="soft">There is no learning card for this word yet.{d && !d.builtin ? ' You can add one in My Decks.' : ''}</p>}
     </div></Sheet>;
 }
 
 function Rows({ g, next, fix, tie }: { g: Game; next?: number; fix?: boolean; /** Shows and corrects tie-breaker points instead of the regular score. */ tie?: boolean }) {
   const rows = ranking(g).filter(r => !tie || r.tie !== null), change = tie ? adjustTie : adjust;
   return <ol class={`ranks ${fix ? 'fixing' : ''} ${rows.length > 3 ? 'many' : ''}`}>{rows.map(r => <li key={r.player} class={r.player === next ? 'next' : ''}><b class="place">{r.place}</b><TeamBadge look={g.players[r.player].look} s={48} />
-    <span class="rank-name">{g.players[r.player].name}{r.player === next && <small>Up next</small>}{!tie && r.tie !== null && r.player !== next && <small>Tie-breaker: {r.tie}</small>}</span>
+    <span class="rank-name">{g.players[r.player].name}{r.player === next && <small>Up next</small>}{!tie && r.tie !== null && <small>Tie-breaker: {r.tie}</small>}{!fix && <RoundScores g={g} player={r.player} />}</span>
     {fix && <IconBtn n="minus" label={`Take a point from ${g.players[r.player].name}`} onClick={() => setGame(change(g, r.player, -1))} />}
     <Rolling n={tie ? r.tie! : r.score} />{fix && <IconBtn n="plus" label={`Give ${g.players[r.player].name} a point`} onClick={() => setGame(change(g, r.player, 1))} />}</li>)}</ol>;
+}
+/** Each round's points, so the total can be checked at a glance. */
+function RoundScores({ g, player }: { g: Game; player: number }) {
+  const all = roundScores(g, player), by = g.players[player].adjust, short = all.length > 5;
+  if (all.length < 2 && !by) return null;
+  return <span class="rs">{all.map((n, i) => <span key={i} class={n === null ? 'todo' : ''}><span class="sr">{`Round ${i + 1}: ${n ?? 'not played'}. `}</span><span aria-hidden="true">{!short && <i>R{i + 1}</i>}{n ?? '–'}</span></span>)}{by !== 0 && <span class="by">Fixed {by > 0 ? '+' : ''}{by}</span>}</span>;
 }
 /** Counts up to the new score. */
 function Rolling({ n }: { n: number }) {
@@ -77,11 +84,11 @@ function Rolling({ n }: { n: number }) {
 
 export function Board({ g }: { g: Game }) {
   const [fix, setFix] = useState(false);
-  const next = nextTurn(g)!, done = roundsDone(g), name = g.players[next.player].name;
+  const next = nextTurn(g)!, n = g.players.length, played = mainTurns(g), here = played % n, name = g.players[next.player].name;
   return <Page title="Scoreboard" cls="board onescreen" right={<Btn kind="quiet" class="small" icon={fix ? 'check' : 'edit'} aria-pressed={fix} onClick={() => setFix(!fix)}>{fix ? 'Done' : 'Fix scores'}</Btn>}
     foot={<><Btn class="wide" onClick={() => setGame({ ...g, phase: 'ready' })}>{name}, get ready</Btn><Btn kind="link" onClick={() => go('home')}>Save and go home</Btn></>}>
-    <div class="rounds" aria-hidden="true">{Array.from({ length: g.rules.rounds }, (_, i) => <i key={i} class={i < done ? 'on' : ''} />)}</div>
-    <p class="muted">{next.tiebreak ? 'Tie-breaker' : `${done} of ${plural(g.rules.rounds, 'round')} played`}</p>
+    <div class="rounds" aria-hidden="true">{Array.from({ length: g.rules.rounds }, (_, i) => <i key={i} style={{ '--f': `${Math.max(0, Math.min(1, played / n - i)) * 100}%` } as any} />)}</div>
+    <p class="now"><b>{next.tiebreak ? 'Tie-breaker' : `Round ${next.round} of ${g.rules.rounds}`}.</b> {next.tiebreak ? `${g.tieTurns} of ${g.tie.length} turns played.` : here ? `${here} of ${n} turns played.` : 'A new round.'} <span>Next: {name}</span></p>
     <Rows g={g} next={next.player} fix={fix} />
   </Page>;
 }

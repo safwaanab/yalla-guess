@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { findDeck, get, set, setGame, setting, useStore } from '../store';
 import { askTilt, buzz, enterStage, isTouch, keepAwake, leaveStage, play, unlockSound } from '../device';
 import { guard, go } from '../nav';
-import { deal, supplyOf } from '../deal';
+import { deal, supplyOf, undo } from '../deal';
 import { acceptTurn, mark, rematch } from '../engine/game';
 import { inEdge, minTravel, readSwipe } from '../engine/swipe';
 import { screenAngle, THRESHOLD, TiltReader } from '../engine/tilt';
@@ -52,7 +52,7 @@ export function Ready({ g }: { g: Game }) {
       {g.mode === 'team' && g.live.round > 1 && !g.live.tiebreak && !dry && <p class="muted new-holder">Let someone new hold the phone this time.</p>}
       {silent && !dry && <p class="silent-note"><Icon n="skip" s={20} />Act it out. No talking!</p>}
       {!dry && <div class="ways"><span><b class="ok"><Icon n="down" s={32} w={4} /></b>{s.controls === 'tilt' ? 'Tilt' : 'Swipe'} down if correct</span><span><b class="no"><Icon n="up" s={32} w={4} /></b>{s.controls === 'tilt' ? 'Tilt' : 'Swipe'} up to pass</span></div>}
-      {!isTouch && !dry && <p class="muted">On a keyboard: down arrow for correct, up arrow to pass, space to pause.</p>}
+      {!isTouch && !dry && <p class="muted">On a keyboard: down arrow for correct, up arrow to pass, space to pause, backspace to undo.</p>}
       {tiltNo && <p role="alert" class="warn">Tilt is not available, so swipe instead. Tap start again.</p>}
       {state !== 'ok' && <p role="alert" class="warn">{dryText(g, state)}</p>}
       <div class="ready-go">{dry ? <><Btn class="xl" onClick={() => go('change')}>Change cards</Btn>{g.mode !== 'quick' && <Btn kind="quiet" onClick={() => setGame(acceptTurn(g))}>Skip turn</Btn>}</> : <Btn class="xl" onClick={start}>Tap to start</Btn>}{isTouch && !dry && <Btn kind="quiet" aria-pressed={s.flip} onClick={() => setting({ flip: !s.flip })}>{s.flip ? 'Flipped' : 'Flip'}</Btn>}</div>
@@ -90,7 +90,7 @@ export function Play({ g }: { g: Game }) {
   const settings = useStore().settings;
   const [left, setLeft] = useState(g.leftMs);
   const [paused, setPaused] = useState(!counted);
-  const [flash, setFlash] = useState<Mark | 'time' | 'dry' | null>(null);
+  const [flash, setFlash] = useState<Mark | 'time' | 'dry' | 'undone' | null>(null);
   const [drag, setDrag] = useState(0);
   // Everything the clock and the gestures need sits in refs, so a slow redraw cannot double-count.
   const live = useRef({ end: performance.now() + g.leftMs, busy: false, over: false, paused: !counted, sec: 99 });
@@ -118,6 +118,13 @@ export function Play({ g }: { g: Game }) {
     play(m); buzz(m === 'correct' ? 40 : [20, 40, 20]); setFlash(m);
     setTimeout(() => { L.busy = false; if (L.over) return; if (next.card) setFlash(null); else finish('dry'); }, FLASH_MS);
   };
+  const takeBack = () => {
+    const now = get().game!;
+    if (L.busy || L.over || L.paused || !now.live.log.length) return;
+    L.busy = true; setGame({ ...undo(now), leftMs: leftNow() });
+    play('tap'); buzz(30); setFlash('undone');
+    setTimeout(() => { L.busy = false; if (!L.over) setFlash(null); }, FLASH_MS);
+  };
   const pause = () => {
     if (L.over || L.paused) return;
     const ms = leftNow(); L.paused = true;
@@ -140,11 +147,11 @@ export function Play({ g }: { g: Game }) {
     }, 50);
     const hide = () => { if (document.hidden) pause(); };
     const key = (e: KeyboardEvent) => {
-      if (e.repeat || !['ArrowDown', 'ArrowUp', ' ', 'Escape'].includes(e.key)) return;
+      if (e.repeat || !['ArrowDown', 'ArrowUp', ' ', 'Escape', 'Backspace'].includes(e.key)) return;
       if (e.key === ' ' && L.paused && (e.target as Element)?.closest?.('button')) return;
       e.preventDefault(); unlockSound();
       if (e.key === 'ArrowDown') answer('correct'); else if (e.key === 'ArrowUp') answer('pass');
-      else if (e.key === 'Escape') pause(); else L.paused ? resume() : pause();
+      else if (e.key === 'Backspace') takeBack(); else if (e.key === 'Escape') pause(); else L.paused ? resume() : pause();
     };
     const stop = (e: Event) => { if (!(e.target as Element)?.closest?.('.pause')) e.preventDefault(); };
     guard.back = () => { pause(); return true; };
@@ -177,7 +184,7 @@ export function Play({ g }: { g: Game }) {
 
   const touch = useRef<{ id: number; x: number; y: number } | null>(null);
   const down = (e: PointerEvent) => {
-    if ((e.target as Element).closest('button')) return;
+    if ((e.target as Element).closest('button:not(.undo)')) return;
     if (!e.isPrimary || touch.current) { touch.current = null; setDrag(0); return; }
     if (isTouch && inEdge(e.clientX, e.clientY, { width: view.w, height: view.h })) return;
     touch.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -201,17 +208,28 @@ export function Play({ g }: { g: Game }) {
       <div class="mid"><span class={`cue ${drag < 0 ? 'on' : ''}`}><Icon n="up" s={22} />Pass</span>
         {card ? <div class="word" key={`${g.live.log.length}`}><FitText text={card.word} />{card.honorific && <span class="hon" lang="ar" dir="rtl">{card.honorific}</span>}</div>
           : <div class="word"><FitText text="No words match these decks and levels" max={0.2} /></div>}
-        <span class={`cue ${drag > 0 ? 'on' : ''}`}><Icon n="down" s={22} />Correct</span></div>
+        <span class={`cue low ${drag > 0 ? 'on' : ''}`}><Icon n="down" s={22} />Correct</span>{g.live.log.length > 0 && <Undo onUndo={takeBack} />}</div>
       <div class="side right"><span class="pts" aria-label={`${points} correct`}><Star />{points}</span>{deck && <DeckThumb deck={deck} />}</div>
       <i class="timebar" style={{ transform: `scaleX(${left / (g.rules.secs * 1000)})` }} />
     </div>
     {flash && <div class={`flash ${flash}`} role="status">{flash === 'correct' ? <><svg viewBox="0 0 100 100" aria-hidden="true"><Star fill="#16213E" /><path d="M31 51l13 13 25-27" fill="none" stroke="#16C79A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" /></svg><b>Correct!<small>+1 point</small></b></>
-      : flash === 'pass' ? <><Icon n="skip" s={200} w={3.4} /><b>Pass<small>{g.rules.penalty ? '1 point off' : 'Next word'}</small></b></> : <b class="end">{flash === 'dry' ? 'That’s every word!' : 'Time’s up!'}</b>}</div>}
+      : flash === 'pass' ? <><Icon n="skip" s={200} w={3.4} /><b>Pass<small>{g.rules.penalty ? '1 point off' : 'Next word'}</small></b></> : flash === 'undone' ? <><Icon n="undo" s={200} w={3.4} /><b>Undone<small>Guess it again</small></b></> : <b class="end">{flash === 'dry' ? 'That’s every word!' : 'Time’s up!'}</b>}</div>}
     {paused && <div class="pause" role="dialog" aria-label="Paused"><h1>Paused</h1><p>{secs} seconds left. The word is hidden until you carry on.</p>
       <div class="pause-btns"><Btn autofocus icon="play" onClick={resume}>Carry on</Btn>
         <Btn kind="gold" onClick={() => { const n = get().game!; const w = wordOf(n); void leaveStage(); setGame({ ...(n.card && w ? mark(n, 'unfinished', w, 'ended') : n), phase: 'results' }); }}>End this turn</Btn>
         <Btn kind="quiet" onClick={() => { void leaveStage(); go('home'); }}>Save and go home</Btn></div></div>}
   </Stage>;
+}
+/** Undo needs a steady press, so a swipe that starts here still counts as a swipe and a brush does nothing. */
+const HOLD_MS = 600;
+function Undo({ onUndo }: { onUndo: () => void }) {
+  const [on, setOn] = useState(false), t = useRef<{ x: number; y: number; timer: number } | null>(null);
+  const stop = () => { if (t.current) clearTimeout(t.current.timer); t.current = null; setOn(false); };
+  useEffect(() => stop, []);
+  return <button type="button" class={`undo ${on ? 'on' : ''}`} aria-label="Undo last answer" style={{ '--hold': HOLD_MS + 'ms' } as any}
+    onPointerDown={e => { stop(); if (!e.isPrimary) return; setOn(true); t.current = { x: e.clientX, y: e.clientY, timer: window.setTimeout(() => { stop(); onUndo(); }, HOLD_MS) }; }}
+    onPointerMove={e => { if (t.current && Math.hypot(e.clientX - t.current.x, e.clientY - t.current.y) > 8) stop(); }}
+    onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} onClick={e => { if (e.detail === 0) onUndo(); }}><Icon n="undo" s={18} />Hold to undo</button>;
 }
 const wordOf = (g: Game) => (g.card ? findDeck(g.card.deckId)?.cards.find(c => c.id === g.card!.cardId)?.word : undefined);
 export const replay = (g: Game) => setGame(rematch(g));

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { acceptTurn, accuracy, adjust, adjustTie, blockedWords, decider, leaders, mark, newGame, nextTurn, ranking, regrade, score, startTiebreak, worthKeeping } from '../src/engine/game';
-import { drawWord, seenKey, supply, wordPool } from '../src/engine/words';
+import { acceptTurn, accuracy, adjust, adjustTie, blockedWords, decider, leaders, mark, newGame, nextTurn, ranking, regrade, roundScores, score, startTiebreak, turnsLeft, undoLast, worthKeeping } from '../src/engine/game';
+import { drawFair, drawWord, seenKey, supply, wordPool } from '../src/engine/words';
 import { readSwipe, unturn, inEdge } from '../src/engine/swipe';
 import { screenAngle, TiltReader } from '../src/engine/tilt';
 import { parseCsv, pasteWords, readDeckFile, toCsv, toJson } from '../src/engine/deckfile';
 import { BUILTIN } from '../src/content';
-import type { Deck, Game, Mark, Rules } from '../src/engine/types';
+import type { Deck, Game, Kind, Mark, Rules } from '../src/engine/types';
 
 const rules: Rules = { secs: 60, rounds: 3, levels: ['easy', 'medium', 'hard'], penalty: 0, repeat: false };
 const play = (g: Game, marks: Mark[]) => marks.reduce((s, m, i) => mark({ ...s, card: { deckId: 'd', cardId: 'c' + i } }, m, 'w'), g);
@@ -137,6 +137,53 @@ describe('no farming', () => {
   });
   it('records why a word was left', () => {
     const g = { ...team(2), card: { deckId: 'd', cardId: 'c0' } }; expect(mark(g, 'unfinished', 'w', 'ended').live.log[0].why).toBe('ended');
+  });
+});
+describe('fair dealing', () => {
+  // Plays whole matches the way the app does, with teams of different speeds.
+  const match = (decks: Deck[], levels: Rules['levels'], teams: number, rounds: number, speed: (t: number) => number, seen: string[] = []) => {
+    let g = team(teams, { ...rules, rounds, levels }), kinds: Kind[] = []; const pool = wordPool(decks, levels), got = Array.from({ length: teams }, () => [] as string[]), at: string[][][] = [];
+    while (g.phase !== 'winner') {
+      if (!g.turns.length || g.live.round !== g.turns.at(-1)!.round) kinds = [];
+      const row: string[] = [];
+      for (let i = 0; i < speed(g.live.player); i++) {
+        const used = new Set([...g.turns, g.live].flatMap(t => t.log.map(a => `${a.deckId}/${a.cardId}`)));
+        const d = drawFair(pool, seen, { blocked: blockedWords(g), used, kinds, at: g.live.log.length, turns: turnsLeft(g) }); if (!d) break;
+        seen = d.seen; kinds = d.kinds; const { deck: dk, card } = d.pick; row.push(`${card.level}${dk.silent ? ' act' : ''}`); got[g.live.player].push(seenKey(d.pick));
+        g = mark({ ...g, card: { deckId: dk.id, cardId: card.id } }, 'correct', card.word);
+      }
+      (at[g.live.round - 1] ??= []).push(row); g = acceptTurn(g);
+    }
+    return { got, at };
+  };
+  it('gives every team the same difficulty and the same acting cards at each point of a round', () => {
+    for (let n = 0; n < 20; n++) {
+      const { at, got } = match(BUILTIN, ['easy', 'medium', 'hard'], 4, 3, t => 5 + t);
+      for (const round of at) for (const row of round) expect(row.slice(0, 5)).toEqual(round[0].slice(0, 5));
+      expect(new Set(got.flat()).size).toBe(got.flat().length);
+    }
+  });
+  it('mixes the chosen levels evenly', () => {
+    const { at } = match(BUILTIN, ['easy', 'medium'], 2, 3, () => 8);
+    for (const row of at.flat()) expect(row.filter(k => k.startsWith('easy'))).toHaveLength(4);
+  });
+  it('still gives everyone a word when cards run short, and no team scores one twice', () => {
+    const { got } = match([deck('d', 7)], ['easy', 'medium', 'hard'], 3, 2, () => 3);
+    for (const t of got) { expect(t).toHaveLength(6); expect(new Set(t).size).toBe(6); }
+  });
+  it('uses up the pack before anything comes round again', () => {
+    const { got } = match([deck('d', 30)], ['easy', 'medium', 'hard'], 3, 2, () => 5);
+    expect(new Set(got.flat()).size).toBe(30);
+  });
+});
+describe('undo and rounds', () => {
+  it('puts the last word back on screen and drops its mark', () => {
+    const g = undoLast(play(team(2), ['correct', 'pass'])); expect(g.card).toEqual({ deckId: 'd', cardId: 'c1' }); expect(g.live.log.map(a => a.mark)).toEqual(['correct']);
+    expect(undoLast(team(2))).toEqual(team(2));
+  });
+  it('lists each round, and the rounds add up to the total', () => {
+    let g = team(2); g = acceptTurn(play(g, ['correct', 'correct'])); g = acceptTurn(play(g, ['pass'])); g = acceptTurn(play(g, ['correct']));
+    expect(roundScores(g, 0)).toEqual([2, 1, null]); expect(roundScores(g, 1)).toEqual([0, null, null]); expect(score(g, 0)).toBe(3);
   });
 });
 describe('swipes', () => {

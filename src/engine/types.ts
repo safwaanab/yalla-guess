@@ -54,6 +54,9 @@ export interface Rules {
   repeat: boolean;
 }
 
+/** The kind of word that comes at one point in a turn. */
+export interface Kind { level: Level; deckId: string }
+
 export interface Game {
   mode: Mode;
   players: Player[];
@@ -68,4 +71,6 @@ export interface Game {
   /** Players in the current tie-breaker, in playing order. */
   tie: number[];
   tieTurns: number;
+  /** The kinds of word this round has brought so far, in order. Every team meets the same kinds. */
+  plan?: { round: number; kinds: Kind[] };
 }
