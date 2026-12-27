@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { BUILTIN } from './content';
+import { PRACTICE } from './content/practice';
 import type { Deck, Game, Level } from './engine/types';
 import type { Sensitivity } from './engine/tilt';
 
@@ -73,7 +74,7 @@ export function allDecks(s: State = state): Deck[] {
   const built = BUILTIN.map(d => s.decks[d.id] ?? d);
   return [...built, ...s.order.map(id => s.decks[id]).filter(Boolean)];
 }
-export const findDeck = (id: string) => allDecks().find(d => d.id === id);
+export const findDeck = (id: string) => allDecks().find(d => d.id === id) ?? PRACTICE.find(d => d.id === id);
 export const findCard = (deckId: string, cardId: string) => findDeck(deckId)?.cards.find(c => c.id === cardId);
 
 export function saveDeck(d: Deck) {

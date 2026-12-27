@@ -143,7 +143,19 @@ export function adjustTie(g: Game, player: number, by: number): Game {
 }
 
 /** True when starting something else would throw away a match, finished or not, or a Quick Play turn under way. */
-export const worthKeeping = (g: Game | null) => !!g && (g.mode === 'quick' ? g.phase !== 'results' && g.live.log.length > 0 : g.turns.length + g.live.log.length > 0);
+export const worthKeeping = (g: Game | null): boolean => !!g && (g.back ? worthKeeping(g.back) : g.mode === 'quick' ? g.phase !== 'results' && g.live.log.length > 0 : g.turns.length + g.live.log.length > 0);
+
+/** Every word passed or left unfinished in a match, once each. */
+export function missedWords(g: Game): Pick<Attempt, 'cardId' | 'deckId' | 'word'>[] {
+  const logs = [...g.turns, ...(g.phase === 'results' ? [g.live] : [])].flatMap(t => t.log), found = new Map<string, Attempt>();
+  for (const a of logs) if (a.mark !== 'correct' && !found.has(wordKey(a.word))) found.set(wordKey(a.word), a);
+  return [...found.values()];
+}
+/** Starts a round on the side. The match waits, unchanged, in `back`. */
+export function sideRound(g: Game, side: 'practice' | 'missed', only: { deckId: string; cardId: string }[], secs: number): Game {
+  const deckIds = [...new Set(only.map(c => c.deckId))];
+  return { ...newGame('quick', [{ name: 'You', look: 0 }], deckIds, { secs, rounds: 1, levels: ['easy', 'medium', 'hard'], penalty: 0, repeat: false }), side, only: only.map(c => ({ deckId: c.deckId, cardId: c.cardId })), back: g.back ?? g };
+}
 
 export function rematch(g: Game): Game {
   return newGame(g.mode, g.players, g.deckIds, g.rules);

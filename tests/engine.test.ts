@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptTurn, accuracy, adjust, adjustTie, blockedWords, decider, leaders, mark, newGame, nextTurn, ranking, regrade, roundScores, score, startTiebreak, turnsLeft, undoLast, worthKeeping } from '../src/engine/game';
+import { acceptTurn, accuracy, adjust, adjustTie, blockedWords, decider, leaders, mark, missedWords, newGame, nextTurn, ranking, regrade, roundScores, score, sideRound, startTiebreak, turnsLeft, undoLast, worthKeeping } from '../src/engine/game';
 import { drawFair, drawWord, seenKey, supply, wordPool } from '../src/engine/words';
 import { readSwipe, unturn, inEdge } from '../src/engine/swipe';
 import { screenAngle, TiltReader } from '../src/engine/tilt';
@@ -184,6 +184,17 @@ describe('undo and rounds', () => {
   it('lists each round, and the rounds add up to the total', () => {
     let g = team(2); g = acceptTurn(play(g, ['correct', 'correct'])); g = acceptTurn(play(g, ['pass'])); g = acceptTurn(play(g, ['correct']));
     expect(roundScores(g, 0)).toEqual([2, 1, null]); expect(roundScores(g, 1)).toEqual([0, null, null]); expect(score(g, 0)).toBe(3);
+  });
+});
+describe('missed words and practice', () => {
+  const one = (g: Game, word: string, m: Mark) => mark({ ...g, card: { deckId: 'd', cardId: word } }, m, word);
+  it('collects passed and unfinished words from every round once', () => {
+    let g = team(2, { ...rules, rounds: 1 }); g = acceptTurn(one(one(one(g, 'A', 'pass'), 'B', 'correct'), 'C', 'unfinished')); g = acceptTurn(one(one(g, 'a', 'unfinished'), 'D', 'pass'));
+    expect(missedWords(g).map(a => a.word)).toEqual(['A', 'C', 'D']);
+  });
+  it('keeps the match untouched while a side round is played', () => {
+    const g = acceptTurn(play(team(2), ['correct'])); let s = sideRound(g, 'practice', [{ deckId: 'x', cardId: '1' }], 90); s = one(s, '1', 'correct');
+    expect(s.back).toBe(g); expect(worthKeeping(s)).toBe(true); expect(sideRound(s, 'practice', [], 90).back).toBe(g); expect(worthKeeping(sideRound(team(2), 'practice', [], 90))).toBe(false);
   });
 });
 describe('swipes', () => {

@@ -6,7 +6,7 @@ import { useStore } from './store';
 import { TRIAL } from './device';
 import { go, startNav, useRoute } from './nav';
 import { Countdown, Play, Ready } from './ui/play';
-import { Board, Results, Winner } from './ui/after';
+import { Board, Missed, Results, Winner } from './ui/after';
 import { Decks, Home, How, Modes, Setup } from './ui/setup';
 import { DeckEdit, MyDecks } from './ui/decks';
 import { About, Settings } from './ui/settings';
@@ -15,7 +15,7 @@ function App() {
   const s = useStore(), [r, arg = ''] = useRoute().split(':');
   useEffect(() => { document.documentElement.classList.toggle('calm', s.settings.reduced); }, [s.settings.reduced]);
   const g = s.game;
-  useEffect(() => { if ((r === 'game' || r === 'change') && !g) go('home', true); }, [r, g]);
+  useEffect(() => { if ((r === 'game' || r === 'change' || r === 'missed') && !g) go('home', true); }, [r, g]);
   if (r === 'game') {
     if (!g) return null;
     const key = `${g.turns.length}-${g.phase}`;
@@ -32,6 +32,7 @@ function App() {
     case 'modes': return <Modes />;
     case 'decks': return <Decks />;
     case 'change': return <Decks change />;
+    case 'missed': return g && <Missed g={g} />;
     case 'setup': return <Setup />;
     case 'how': return <How />;
     case 'mydecks': return <MyDecks />;

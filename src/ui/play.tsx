@@ -3,7 +3,8 @@ import { findDeck, get, set, setGame, setting, useStore } from '../store';
 import { askTilt, buzz, enterStage, isTouch, keepAwake, leaveStage, play, unlockSound } from '../device';
 import { guard, go } from '../nav';
 import { deal, supplyOf, undo } from '../deal';
-import { acceptTurn, mark, rematch } from '../engine/game';
+import { acceptTurn, mark, rematch, sideRound } from '../engine/game';
+import { STEPS } from '../content/practice';
 import { inEdge, minTravel, readSwipe } from '../engine/swipe';
 import { screenAngle, THRESHOLD, TiltReader } from '../engine/tilt';
 import type { Game, Mark } from '../engine/types';
@@ -15,6 +16,7 @@ import { Stage, useStage } from './stage';
 let counted = false;
 export const FLASH_MS = 420;
 
+export const practise = (g: Game) => setGame(sideRound(g, 'practice', STEPS, 90));
 const who = (g: Game) => (g.mode === 'quick' ? '' : g.players[g.live.player].name);
 const deckNames = (g: Game) => {
   const names = g.deckIds.map(id => findDeck(id)?.name).filter(Boolean);
@@ -31,6 +33,7 @@ export function Ready({ g }: { g: Game }) {
   const view = useStage();
   const s = useStore().settings;
   const [tiltNo, setTiltNo] = useState(false);
+  const cards = g.only?.length ?? 0, fresh = !g.side && !g.turns.length && !g.live.log.length;
   const silent = g.deckIds.length === 1 && findDeck(g.deckIds[0])?.silent;
   const { state } = supplyOf(g), dry = state !== 'ok';
   const start = async () => {
@@ -46,17 +49,17 @@ export function Ready({ g }: { g: Game }) {
     <Art box="40 30 250 270" html={HOLD} cls="hold" />
     <div class="ready-text">
       <div class="ready-who">{g.mode !== 'quick' && <TeamBadge look={g.players[g.live.player].look} s={60} />}
-        <div><h1>{g.mode === 'quick' ? 'Get ready' : `${who(g)}, you’re up`}</h1>
-          <p class="muted">{deckNames(g)}{g.mode !== 'quick' && (g.live.tiebreak ? '. Tie-breaker' : `. Round ${g.live.round} of ${g.rules.rounds}`)}</p></div></div>
+        <div><h1>{g.side ? (g.side === 'practice' ? 'Practice round' : 'Missed words') : g.mode === 'quick' ? 'Get ready' : `${who(g)}, you’re up`}</h1>
+          <p class="muted">{g.side ? `${cards} ${cards === 1 ? 'card' : 'cards'}. Nothing here is scored` : deckNames(g)}{g.mode !== 'quick' && (g.live.tiebreak ? '. Tie-breaker' : `. Round ${g.live.round} of ${g.rules.rounds}`)}</p></div></div>
       {!dry && <p class="hold-tip">{portrait && isTouch ? 'Turn the phone sideways, then hold it on your forehead with the screen facing your team.' : 'Hold the phone on your forehead with the screen facing your team.'}</p>}
       {g.mode === 'team' && g.live.round > 1 && !g.live.tiebreak && !dry && <p class="muted new-holder">Let someone new hold the phone this time.</p>}
       {silent && !dry && <p class="silent-note"><Icon n="skip" s={20} />Act it out. No talking!</p>}
       {!dry && <div class="ways"><span><b class="ok"><Icon n="down" s={32} w={4} /></b>{s.controls === 'tilt' ? 'Tilt' : 'Swipe'} down if correct</span><span><b class="no"><Icon n="up" s={32} w={4} /></b>{s.controls === 'tilt' ? 'Tilt' : 'Swipe'} up to pass</span></div>}
       {!isTouch && !dry && <p class="muted">On a keyboard: down arrow for correct, up arrow to pass, space to pause, backspace to undo.</p>}
       {tiltNo && <p role="alert" class="warn">Tilt is not available, so swipe instead. Tap start again.</p>}
-      {state !== 'ok' && <p role="alert" class="warn">{dryText(g, state)}</p>}
-      <div class="ready-go">{dry ? <><Btn class="xl" onClick={() => go('change')}>Change cards</Btn>{g.mode !== 'quick' && <Btn kind="quiet" onClick={() => setGame(acceptTurn(g))}>Skip turn</Btn>}</> : <Btn class="xl" onClick={start}>Tap to start</Btn>}{isTouch && !dry && <Btn kind="quiet" aria-pressed={s.flip} onClick={() => setting({ flip: !s.flip })}>{s.flip ? 'Flipped' : 'Flip'}</Btn>}</div>
-      <Btn kind="link" onClick={() => go('home')}>Save and go home</Btn>
+      {state !== 'ok' && <p role="alert" class="warn">{g.side ? 'These words are no longer in your decks.' : dryText(g, state)}</p>}
+      <div class="ready-go">{dry && g.side ? null : dry ? <><Btn class="xl" onClick={() => go('change')}>Change cards</Btn>{g.mode !== 'quick' && <Btn kind="quiet" onClick={() => setGame(acceptTurn(g))}>Skip turn</Btn>}</> : <Btn class="xl" onClick={start}>Tap to start</Btn>}{isTouch && !dry && <Btn kind="quiet" aria-pressed={s.flip} onClick={() => setting({ flip: !s.flip })}>{s.flip ? 'Flipped' : 'Flip'}</Btn>}</div>
+      <div class="ready-links">{fresh && !dry && <Btn kind="link" class="try" onClick={() => practise(g)}>Practice round first</Btn>}{g.back && <Btn kind="link" onClick={() => setGame(g.back!)}>{g.side === 'practice' ? 'Skip practice' : 'Back to the results'}</Btn>}<Btn kind="link" onClick={() => go('home')}>Save and go home</Btn></div>
     </div>
   </main>;
 }
@@ -199,6 +202,7 @@ export function Play({ g }: { g: Game }) {
   const up = () => { touch.current = null; setDrag(0); };
 
   const deck = g.card ? findDeck(g.card.deckId) : undefined, card = deck?.cards.find(c => c.id === g.card!.cardId);
+  const step = g.side === 'practice' && g.card ? STEPS.find(s => s.cardId === g.card!.cardId) : undefined;
   const secs = Math.ceil(left / 1000), points = g.live.log.filter(a => a.mark === 'correct').length;
   const cls = `play ${deck?.silent ? 'silent' : ''} ${secs <= 10 ? 'hurry' : ''}`;
   return <Stage view={view} cls={cls}>
@@ -206,17 +210,17 @@ export function Play({ g }: { g: Game }) {
       {deck?.silent && <div class="banner"><DeckThumb deck={deck} />Act it out. No talking!</div>}
       <div class="side"><span class="clock" role="timer" aria-label={`${secs} seconds left`}>{secs}</span><IconBtn n="pause" label="Pause" onClick={pause} /></div>
       <div class="mid"><span class={`cue ${drag < 0 ? 'on' : ''}`}><Icon n="up" s={22} />Pass</span>
-        {card ? <div class="word" key={`${g.live.log.length}`}><FitText text={card.word} />{card.honorific && <span class="hon" lang="ar" dir="rtl">{card.honorific}</span>}</div>
+        {card ? <div class="word" key={`${g.live.log.length}`}><FitText text={card.word} />{card.honorific && <span class="hon" lang="ar" dir="rtl">{card.honorific}</span>}{step && <span class="coach">{step.hint(settings.controls === 'tilt' ? 'tilt' : 'swipe')}</span>}</div>
           : <div class="word"><FitText text="No words match these decks and levels" max={0.2} /></div>}
         <span class={`cue low ${drag > 0 ? 'on' : ''}`}><Icon n="down" s={22} />Correct</span>{g.live.log.length > 0 && <Undo onUndo={takeBack} />}</div>
       <div class="side right"><span class="pts" aria-label={`${points} correct`}><Star />{points}</span>{deck && <DeckThumb deck={deck} />}</div>
       <i class="timebar" style={{ transform: `scaleX(${left / (g.rules.secs * 1000)})` }} />
     </div>
-    {flash && <div class={`flash ${flash}`} role="status">{flash === 'correct' ? <><svg viewBox="0 0 100 100" aria-hidden="true"><Star fill="#16213E" /><path d="M31 51l13 13 25-27" fill="none" stroke="#16C79A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" /></svg><b>Correct!<small>+1 point</small></b></>
-      : flash === 'pass' ? <><Icon n="skip" s={200} w={3.4} /><b>Pass<small>{g.rules.penalty ? '1 point off' : 'Next word'}</small></b></> : flash === 'undone' ? <><Icon n="undo" s={200} w={3.4} /><b>Undone<small>Guess it again</small></b></> : <b class="end">{flash === 'dry' ? 'That’s every word!' : 'Time’s up!'}</b>}</div>}
+    {flash && <div class={`flash ${flash}`} role="status">{flash === 'correct' ? <><svg viewBox="0 0 100 100" aria-hidden="true"><Star fill="#16213E" /><path d="M31 51l13 13 25-27" fill="none" stroke="#16C79A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" /></svg><b>Correct!<small>{g.side ? 'Next word' : '+1 point'}</small></b></>
+      : flash === 'pass' ? <><Icon n="skip" s={200} w={3.4} /><b>Pass<small>{g.rules.penalty ? '1 point off' : 'Next word'}</small></b></> : flash === 'undone' ? <><Icon n="undo" s={200} w={3.4} /><b>Undone<small>Guess it again</small></b></> : <b class="end">{flash === 'dry' ? (g.side === 'practice' ? 'Practice done!' : 'That’s every word!') : 'Time’s up!'}</b>}</div>}
     {paused && <div class="pause" role="dialog" aria-label="Paused"><h1>Paused</h1><p>{secs} seconds left. The word is hidden until you carry on.</p>
       <div class="pause-btns"><Btn autofocus icon="play" onClick={resume}>Carry on</Btn>
-        <Btn kind="gold" onClick={() => { const n = get().game!; const w = wordOf(n); void leaveStage(); setGame({ ...(n.card && w ? mark(n, 'unfinished', w, 'ended') : n), phase: 'results' }); }}>End this turn</Btn>
+        <Btn kind="gold" onClick={() => { const n = get().game!; const w = wordOf(n); void leaveStage(); setGame({ ...(n.card && w ? mark(n, 'unfinished', w, 'ended') : n), phase: 'results' }); }}>{g.side === 'practice' ? 'End practice' : 'End this turn'}</Btn>
         <Btn kind="quiet" onClick={() => { void leaveStage(); go('home'); }}>Save and go home</Btn></div></div>}
   </Stage>;
 }

@@ -73,4 +73,10 @@ export interface Game {
   tieTurns: number;
   /** The kinds of word this round has brought so far, in order. Every team meets the same kinds. */
   plan?: { round: number; kinds: Kind[] };
+  /** A round on the side that never touches the match: practice before it, or missed words after it. */
+  side?: 'practice' | 'missed';
+  /** The only cards a side round may use. */
+  only?: { deckId: string; cardId: string }[];
+  /** The match to go back to after a side round. */
+  back?: Game;
 }

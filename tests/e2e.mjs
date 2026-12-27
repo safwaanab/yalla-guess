@@ -205,6 +205,41 @@ test('undo takes back the last answer, but not by accident', async () => {
   await p.drag(333, 100, 0, 110); await p.page.waitForTimeout(500); assert.deepEqual((await log(p)).map(a => a.mark), ['correct', 'correct']); await p.ctx.close();
 });
 
+test('practice round teaches the moves and never touches the match', async () => {
+  const p = await open({ ...PHONE, viewport: { width: 667, height: 320 } }); await p.tap('Got it'); await p.tap('Play', true); await p.page.locator('.m2').click(); await p.tap('Next with'); await p.tap('Start game'); await p.has('Lanterns, you’re up'); await p.shot('d0-first-ready');
+  const before = await p.saved(); await p.tap('Practice round first'); await p.has('Nothing here is scored'); await p.shot('d1-practice-ready'); await p.tap('Skip practice'); assert.deepEqual((await p.saved()).game, before.game);
+  await p.tap('Practice round first'); await toPlay(p); await p.has('swipe down'); await p.shot('d2-practice'); const down = async () => { await p.drag(333, 100, 0, 110); await p.page.waitForTimeout(500); };
+  await down(); await p.has('Swipe up to pass'); await p.drag(333, 210, 0, -110); await p.page.waitForTimeout(500); assert.ok(await p.page.locator('.play.silent').count()); await p.has('No talking'); await p.shot('d3-practice-act');
+  // Leaving halfway keeps the practice, and the match behind it.
+  await p.tap('Pause'); await p.tap('Save and go home'); await p.tap('Carry on your game'); await p.tap('Carry on'); await p.page.locator('.play .word .fit').waitFor(); await down(); await down(); await down(); await p.has('ready!'); await p.has('does not count'); await p.shot('d4-practice-done');
+  await p.tap('Start the match'); const after = await p.saved(); assert.deepEqual(after.game, before.game); assert.deepEqual(after.seen, before.seen); await toPlay(p); await p.ctx.close();
+});
+
+test('missed words can be reviewed and replayed without changing the result', async () => {
+  const p = await open(); await p.tap('Got it'); await p.patch({ rounds: 1 }); await p.tap('Play', true); await p.page.locator('.m3').click(); await p.tap('Mix all six decks'); await p.tap('Next with'); await p.tap('Start game'); const missed = [];
+  for (const t of [0, 1]) { await toPlay(p); await p.drag(200, 400, -120, 0); await p.page.waitForTimeout(500); if (!t) { await p.drag(200, 400, -120, 0); await p.page.waitForTimeout(500); } await p.drag(200, 400, 120, 0); await p.page.waitForTimeout(500); await p.tap('Pause'); await p.tap('End this turn'); await p.page.locator('.results').waitFor(); missed.push(...(await log(p)).filter(a => a.mark !== 'correct').map(a => a.word)); await p.tap(t ? 'See who won' : 'Next:'); }
+  await p.has('Player 1 wins!'); await p.shot('d5-winner'); await p.fits('winner'); const won = (await p.saved()).game; await p.tap('Missed words (4)'); assert.deepEqual((await p.page.locator('.words .w').allInnerTexts()).map(t => t.split('\n')[0]), missed); await p.shot('d6-missed'); await p.fits('missed');
+  await p.page.locator('.words .open').first().click(); await p.has('Meaning'); await p.tap('Close'); await p.tap('Play these words'); await p.has('4 cards'); await p.shot('d7-missed-ready'); await toPlay(p); const got = [];
+  for (let i = 0; i < 4; i++) { got.push((await p.page.locator('.play .word .fit').innerText()).replace(/\n/g, ' ')); await p.drag(200, 400, -120, 0); await p.page.waitForTimeout(500); } assert.deepEqual(got.sort(), [...missed].sort());
+  await p.page.locator('.results').waitFor(); await p.shot('d8-missed-results'); await p.tap('Back to the results'); await p.has('Player 1 wins!'); assert.deepEqual((await p.saved()).game, won); await p.ctx.close();
+});
+
+test('a whole four team match with every deck and level adds up', async () => {
+  const p = await open({ viewport: { width: 1280, height: 720 } }); await p.tap('Got it'); await p.patch({ rounds: 3, countdown: 0, levels: ['easy', 'medium', 'hard'], penalty: 1 }); await p.tap('Play', true); await p.page.locator('.m2').click(); await p.tap('Mix all six decks'); await p.tap('Next with'); await p.tap('Add a team'); await p.tap('Add a team'); await p.tap('Start game');
+  const want = [0, 0, 0, 0], kinds = {}, words = new Set();
+  for (let t = 0; t < 12; t++) {
+    await toPlay(p); for (let i = 0; i < 5; i++) { const ok = (t * 7 + i * 3) % 4 !== 0; await p.page.keyboard.press(ok ? 'ArrowDown' : 'ArrowUp'); want[t % 4] += ok ? 1 : -1; await p.page.waitForTimeout(450); }
+    if (t === 5) { await p.page.reload(); await p.tap('Carry on your game'); await p.has('Paused'); } else await p.page.keyboard.press('Escape');
+    await p.tap('End this turn'); await p.page.locator('.results').waitFor(); const g = (await p.saved()).game; for (const a of g.live.log) { assert.ok(!words.has(a.word), a.word + ' came up twice'); words.add(a.word); }
+    (kinds[g.live.round] ??= []).push(g.live.log.slice(0, 5).map(a => a.deckId === 'act').join());
+    if (t === 2) { const row = p.page.locator('.words li').first(), was = g.live.log[0].mark; await row.getByRole('button', { name: was === 'correct' ? 'Passed' : 'Correct' }).click(); want[2] += was === 'correct' ? -2 : 2; }
+    if (t < 11) { await p.tap('Scores'); await p.has(`Round ${Math.floor((t + 1) / 4) + 1} of 3`); if (t === 5) await p.shot('e1-board'); await p.tap('get ready'); } else await p.tap('See who won');
+  }
+  for (const r of Object.values(kinds)) assert.equal(new Set(r).size, 1, 'one team had more acting cards');
+  await p.page.waitForTimeout(2500); const rows = await p.page.locator('.ranks li').evaluateAll(l => l.map(e => [e.querySelector('.rank-name').firstChild.textContent, +e.querySelector('.pts-n').textContent, [...e.querySelectorAll('.rs>span>[aria-hidden]')].reduce((n, x) => n + +x.lastChild.textContent, 0)]));
+  const names = (await p.saved()).game.players.map(x => x.name); for (const [n, total, sum] of rows) { assert.equal(total, want[names.indexOf(n)], n); assert.equal(sum, total, n + ' rounds do not add up'); } await p.shot('e2-winner'); await p.ctx.close();
+});
+
 const custom = (p, cards, extra = {}) => p.page.evaluate(([cards, extra]) => { const k = 'yalla-guess:v1', o = JSON.parse(localStorage.getItem(k)); o.decks = { deck_x: { id: 'deck_x', name: 'Mine', colour: '#FFD447', icon: 'Stars', cards } }; o.order = ['deck_x']; o.picked = ['deck_x']; Object.assign(o.settings, extra); localStorage.setItem(k, JSON.stringify(o)); }, [cards, extra]).then(() => p.page.reload());
 const turn = async (p, n) => { await toPlay(p); for (let k = 0; k < n; k++) { await p.drag(200, 400, -120, 0); await p.page.waitForTimeout(460); } await p.tap('Pause'); await p.tap('End this turn'); await p.page.locator('.results').waitFor(); };
 
@@ -256,8 +291,8 @@ test('no words at a level and a used-up deck each say so, and keep the match', a
 for (const [w, h] of [[667, 320], [667, 375], [844, 390], [932, 430]]) test(`landscape ${w}x${h}: home and Get Ready fit with nothing overlapping`, async () => {
   const p = await open({ ...PHONE, viewport: { width: w, height: h } }); await p.tap('Got it');
   const check = async (what, q) => { const bad = await p.page.evaluate(q => { const out = [], B = [...document.querySelectorAll(q)].map(e => [e.textContent || e.className.baseVal || e.className, e.getBoundingClientRect()]); if (document.documentElement.scrollHeight > innerHeight + 1) out.push('page scrolls'); for (const [n, r] of B) if (r.bottom > innerHeight + 1 || r.top < -1 || r.right > innerWidth + 1 || r.left < -1) out.push(n + ' is off screen'); B.forEach(([n, a], i) => B.slice(i + 1).forEach(([m, b]) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${n} overlaps ${m}`); })); return out.join('; '); }, q); assert.equal(bad, '', what); };
-  for (const deckIds of [['act'], ['family', 'places', 'act'], ['nothing']]) {
-    await SEED(p.page, ['Mountain Climbers', 'B'], 'team', 'board'); await p.page.evaluate(d => { const k = 'yalla-guess:v1', o = JSON.parse(localStorage.getItem(k)); o.game.phase = 'ready'; o.game.deckIds = d; localStorage.setItem(k, JSON.stringify(o)); }, deckIds); await p.page.reload();
+  for (const deckIds of [['act'], ['family', 'places', 'act'], ['nothing'], ['act', 'first turn']]) {
+    await SEED(p.page, ['Mountain Climbers', 'B'], 'team', 'board'); await p.page.evaluate(d => { const k = 'yalla-guess:v1', o = JSON.parse(localStorage.getItem(k)); o.game.phase = 'ready'; o.game.deckIds = d; if (d[1] === 'first turn') { o.game.deckIds = ['act']; o.game.turns = []; o.game.live.round = 1; } localStorage.setItem(k, JSON.stringify(o)); }, deckIds); await p.page.reload();
     await p.has('Carry on'); await check('home', '.home .ibtn, .home .btn, .home .mark, .home .text'); await p.shot(`b1-home-${w}`); await p.tap('Carry on your game'); await p.page.locator('.ready').waitFor(); await check('ready ' + deckIds, '.ready .btn, .ready h1, .ready p, .ready .ways, .ready .hold'); await p.shot(`b2-ready-${w}-${deckIds.length}`);
     assert.equal(await p.page.getByText('keyboard').count(), 0, 'keyboard help on a phone');
   }

@@ -108,7 +108,7 @@ export function Setup() {
     setGame(newGame(mode, people, picked.map(d => d.id), { secs, rounds, levels, penalty, repeat }));
     go('game', true);
   };
-  const old = worthKeeping(s.game), over = s.game?.phase === 'winner';
+  const old = worthKeeping(s.game), over = (s.game?.back ?? s.game)?.phase === 'winner';
   return <Page title={mode === 'quick' ? 'Quick Play' : mode === 'team' ? 'Set up the battle' : 'Set up the challenge'} back="decks"
     foot={<><Btn class="wide" disabled={!words} onClick={() => (old ? setAsk(true) : start())}>Start game</Btn></>}>
     <div class="chosen"><span class="chosen-art">{picked.slice(0, 3).map(d => <DeckThumb key={d.id} deck={d} />)}</span><b>{picked.length > 2 ? `${picked.length} decks shuffled` : picked.map(d => d.name).join(', ')}<small class={words < 12 ? 'warn' : ''}>{words ? `${plural(words, 'word')} at this difficulty` : 'No words at this difficulty'}</small></b><button type="button" class="text" onClick={() => go('decks')}>Change</button></div>
@@ -138,6 +138,6 @@ export function How() {
       <p class="eg"><b>The card says “Family tree”.</b> “A drawing that shows all your relatives” is a fair clue. “It’s a something tree” gives away half the answer.</p></section>
     <section class="panel"><h2>Act It Out</h2><p>Stay completely silent. No words, no sounds and no mouthing. Pointing and miming are fine.</p><p>Never act out a Prophet. When a Prophet’s name comes up, describe him in words, with respect.</p></section>
     <section class="panel"><h2>Good manners</h2><p>Speak about the Prophets, peace be upon them, with respect. Keep clues kind when you talk about family.</p></section>
-    <section class="panel"><h2>Tips</h2><ul><li>Swipe anywhere on the screen, but start away from the very edge.</li><li>No sound on an iPhone? Switch off silent mode.</li>{!isTouch && <li>On a laptop or projector use the arrow keys: down for correct, up to pass, space to pause.</li>}</ul></section>
+    <section class="panel"><h2>Tips</h2><ul><li>New to the game? Choose “Practice round first” before the first turn. It is never scored.</li><li>Swipe anywhere on the screen, but start away from the very edge.</li><li>No sound on an iPhone? Switch off silent mode.</li>{!isTouch && <li>On a laptop or projector use the arrow keys: down for correct, up to pass, space to pause.</li>}</ul></section>
   </Page>;
 }
