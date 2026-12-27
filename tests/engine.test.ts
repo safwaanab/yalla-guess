@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { acceptTurn, accuracy, adjust, blockedWords, leaders, mark, newGame, nextTurn, ranking, regrade, score, startTiebreak } from '../src/engine/game';
-import { drawWord, seenKey, wordPool } from '../src/engine/words';
+import { acceptTurn, accuracy, adjust, adjustTie, blockedWords, decider, leaders, mark, newGame, nextTurn, ranking, regrade, score, startTiebreak, worthKeeping } from '../src/engine/game';
+import { drawWord, seenKey, supply, wordPool } from '../src/engine/words';
 import { readSwipe, unturn, inEdge } from '../src/engine/swipe';
 import { screenAngle, TiltReader } from '../src/engine/tilt';
 import { parseCsv, pasteWords, readDeckFile, toCsv, toJson } from '../src/engine/deckfile';
@@ -44,6 +44,47 @@ describe('scores', () => {
     let t = team(2, { ...rules, rounds: 1 }); t = acceptTurn(acceptTurn(t));
     t = startTiebreak(t); t = acceptTurn(acceptTurn(t)); expect(leaders(t)).toHaveLength(2);
     t = startTiebreak(t); t = acceptTurn(play(t, ['correct'])); t = acceptTurn(t); expect(leaders(t)).toEqual([0]);
+  });
+});
+describe('tie-breakers', () => {
+  const one = { ...rules, rounds: 1 };
+  const run = (g: Game, ...turns: number[]) => turns.reduce((s, n) => acceptTurn(play(s, Array(n).fill('correct'))), g);
+  it('keeps the regular score apart from the tie-breaker score', () => {
+    const g = run(startTiebreak(run(team(2, one), 5, 5)), 1, 2);
+    expect(leaders(g)).toEqual([1]); expect(decider(g)).toEqual({ score: 5, level: 2, points: [2, 1] });
+    expect(ranking(g).map(r => [r.score, r.tie])).toEqual([[5, 2], [5, 1]]);
+  });
+  it('drops the tie-breaker when a correction means the regular rounds were never level', () => {
+    const g = adjust(run(startTiebreak(run(team(2, one), 5, 5)), 1, 2), 0, 1);
+    expect(leaders(g)).toEqual([0]); expect(decider(g)).toBeNull(); expect(ranking(g).every(r => r.tie === null)).toBe(true);
+  });
+  it('asks for a new tie-breaker when a correction brings in a team that did not play the last one', () => {
+    let g = adjust(run(startTiebreak(run(team(3, one), 5, 5, 4)), 1, 2), 2, 1);
+    expect(leaders(g)).toEqual([0, 1, 2]); expect(decider(g)).toBeNull();
+    g = run(startTiebreak(g), 0, 1, 3); expect(leaders(g)).toEqual([2]); expect(decider(g)).toEqual({ score: 5, level: 3, points: [3, 1, 0] });
+  });
+  it('recalculates when the tie-breaker itself is corrected', () => {
+    const g = run(startTiebreak(run(team(2, one), 5, 5)), 1, 2);
+    expect(leaders(adjustTie(g, 0, 1))).toEqual([0, 1]); expect(leaders(adjustTie(g, 0, 2))).toEqual([0]); expect(score(adjustTie(g, 0, 2), 0)).toBe(5);
+  });
+  it('shows only the last of several tie-breakers, and reads games saved before they were numbered', () => {
+    let g = run(startTiebreak(run(startTiebreak(run(team(2, one), 3, 3)), 2, 2)), 0, 1);
+    expect(decider(g)!.points).toEqual([1, 0]);
+    g = { ...g, turns: g.turns.map(t => (t.tiebreak ? { ...t, round: 2 } : t)) };
+    expect(decider(g)!.points).toEqual([1, 0]); expect(leaders(g)).toEqual([1]);
+  });
+});
+describe('keeping progress', () => {
+  it('knows which games would be a loss', () => {
+    expect(worthKeeping(null)).toBe(false); expect(worthKeeping(team(2))).toBe(false);
+    expect(worthKeeping(play(team(2), ['pass']))).toBe(true);
+    let g = team(2, { ...rules, rounds: 1 }); g = acceptTurn(acceptTurn(g)); expect(g.phase).toBe('winner'); expect(worthKeeping(g)).toBe(true);
+  });
+  it('tells an empty level from a used-up deck', () => {
+    const d = deck('d', 2), all = wordPool([d], ['easy', 'medium']);
+    expect(supply(wordPool([d], ['hard']), new Set()).state).toBe('none');
+    expect(supply(all, new Set(['d0', 'd1']))).toEqual({ open: 0, total: 2, state: 'used' });
+    expect(supply(all, new Set(['d0']))).toEqual({ open: 1, total: 2, state: 'ok' });
   });
 });
 describe('words', () => {

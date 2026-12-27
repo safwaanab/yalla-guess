@@ -1,11 +1,12 @@
 import { useState } from 'preact/hooks';
 import { allDecks, get, saveFailed, set, setGame, setting, useStore } from '../store';
-import { hasTilt, TRIAL } from '../device';
+import { hasTilt, isTouch, TRIAL } from '../device';
 import { go } from '../nav';
-import { newGame } from '../engine/game';
+import { acceptTurn, newGame, worthKeeping } from '../engine/game';
+import { supplyOf } from '../deal';
 import { wordPool } from '../engine/words';
-import { LEVELS, type Deck, type Mode } from '../engine/types';
-import { Art, Ask, Btn, DeckThumb, Icon, IconBtn, Logo, Page, Seg, Stepper, Switch, TeamBadge, deckArt } from './bits';
+import { LEVELS, type Deck, type Level, type Mode } from '../engine/types';
+import { Art, Ask, Btn, DeckThumb, Icon, IconBtn, Logo, NumberStepper, Page, Seg, Stepper, Switch, TeamBadge, deckArt } from './bits';
 import { DECK_ART, PHONE, SHADE, TEAM_LOOKS, TROPHY } from './art';
 import { brand } from '../brand';
 import { plural } from './after';
@@ -14,13 +15,13 @@ let mode: Mode = 'quick';
 const wordsIn = (d: Deck) => d.cards.filter(c => !c.off).length;
 
 export function Home() {
-  const s = useStore(), g = s.game, unfinished = g && g.phase !== 'winner';
+  const s = useStore(), g = s.game;
   return <main class="home">
     <div class="home-top"><IconBtn n="gear" label="Settings" onClick={() => go('settings')} /></div>
     <h1 aria-label={brand.name}><Logo big /></h1>
     <div class="home-go">
       {saveFailed && <p role="alert" class="warn centre">This browser is not saving anything. You can still play, but decks and scores will be lost when you close it.</p>}
-      {unfinished && <Btn kind="gold" class="wide" icon="play" onClick={() => go('game')}>Carry on your game</Btn>}
+      {g && <Btn kind={g.phase === 'winner' ? 'quiet' : 'gold'} class="wide carry" icon={g.phase === 'winner' ? undefined : 'play'} onClick={() => go('game')}>{g.phase === 'winner' ? 'See your last match' : 'Carry on your game'}</Btn>}
       <Btn class="wide play-btn" onClick={() => go('modes')}>Play</Btn>
       <div class="two"><Btn kind="quiet" onClick={() => go('how')}>How to play</Btn><Btn kind="quiet" onClick={() => go('mydecks')}>My Decks</Btn></div>
       <p class="muted centre">{TRIAL && <>Trial version. Sending decks, tilt and offline play come with the full site.<br /></>}{brand.credit && <>{brand.credit}<br /></>}<button type="button" class="text" onClick={() => go('about')}>Privacy and terms</button></p>
@@ -40,10 +41,10 @@ export function Modes() {
   </Page>;
 }
 
-export function DeckTile({ d, on, onClick }: { d: Deck; on: boolean; onClick: () => void }) {
+export function DeckTile({ d, on, open, onClick }: { d: Deck; on: boolean; /** Words that can still come up in the game being played. */ open?: number; onClick: () => void }) {
   const n = wordsIn(d);
   return <button type="button" class="tile" aria-pressed={on} style={{ background: d.colour, '--shade': SHADE[d.colour] ?? d.colour } as any} onClick={onClick}>
-    <span class="tile-art"><Art {...deckArt(d.icon)} fit={DECK_ART[d.icon] ? 'slice' : 'meet'} /></span><span class="tile-text"><b>{d.name}</b><small>{d.blurb ?? (d.silent ? 'Silent. No talking!' : 'Your own deck')}</small><small class="n">{plural(n, 'word')}</small></span>
+    <span class="tile-art"><Art {...deckArt(d.icon)} fit={DECK_ART[d.icon] ? 'slice' : 'meet'} /></span><span class="tile-text"><b>{d.name}</b><small>{d.blurb ?? (d.silent ? 'Silent. No talking!' : 'Your own deck')}</small><small class="n">{open === undefined ? plural(n, 'word') : `${open} of ${plural(n, 'word')} ready`}</small></span>
     {on && <i class="tick"><Icon n="check" s={22} w={4} /></i>}</button>;
 }
 
@@ -54,8 +55,17 @@ export function Decks({ change = false }: { change?: boolean }) {
   const toggle = (id: string) => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
   const built = decks.filter(d => d.builtin), mine = decks.filter(d => !d.builtin), all = built.every(d => picked.includes(d.id));
   const total = decks.filter(d => picked.includes(d.id)).reduce((n, d) => n + wordsIn(d), 0);
-  const done = () => { set({ picked }); if (change && g) { setGame({ ...g, deckIds: picked }); go('game'); } else go('setup'); };
-  return <Page title="Pick your decks" back={change ? 'game' : 'modes'} foot={<Btn class="wide" disabled={!total} onClick={done}>{!picked.length ? 'Pick a deck' : !total ? 'These decks have no words' : change ? 'Use these decks' : `Next with ${plural(picked.length, 'deck')}`}</Btn>}>
+  const [levels, setLevels] = useState(g?.rules.levels ?? s.settings.levels);
+  // Between turns, count for whoever plays next, so nobody is sent to a turn with nothing to guess.
+  const trial = (ids: string[]) => supplyOf({ ...g!, deckIds: ids, rules: { ...g!.rules, levels } });
+  const now = change && g ? trial(picked) : null, up = g && g.mode !== 'quick' ? g.players[(g.phase === 'results' ? acceptTurn(g) : g).live.player].name : '';
+  const left = (d: Deck) => (change && g ? trial([d.id]).open : undefined);
+  const done = () => { set({ picked }); if (change && g) { setGame({ ...g, deckIds: picked, rules: { ...g.rules, levels } }); go('game'); } else go('setup'); };
+  if (now) return <Page title="Decks and difficulty" back="game" cls="change" foot={<><p class={`ready-count ${now.open < 12 ? 'warn' : ''}`} role="status"><b>{now.open}</b> {now.open === 1 ? 'card' : 'cards'} ready{up && ` for ${up}`}{now.state === 'used' ? '. They have guessed all of these.' : now.state === 'none' && picked.length ? '. Try another difficulty.' : ''}</p><Btn class="wide" disabled={!now.open} onClick={done}>{!picked.length ? 'Pick a deck' : 'Use these cards'}</Btn></>}>
+    <LevelSeg levels={levels} set={setLevels} />
+    <div class="tiles">{[...built, ...mine].map(d => <DeckTile key={d.id} d={d} on={picked.includes(d.id)} open={left(d)} onClick={() => toggle(d.id)} />)}</div>
+  </Page>;
+  return <Page title="Pick your decks" back="modes" foot={<Btn class="wide" disabled={!total} onClick={done}>{!picked.length ? 'Pick a deck' : !total ? 'These decks have no words' : `Next with ${plural(picked.length, 'deck')}`}</Btn>}>
     <Btn kind="gold" class={`shuffle ${all ? 'on' : ''}`} icon={all ? 'check' : 'swap'} aria-pressed={all} onClick={() => setPicked(all ? [] : [...built.map(d => d.id), ...picked.filter(id => mine.some(m => m.id === id))])}>{all ? 'All six shuffled' : 'Mix all six decks'}</Btn>
     <div class="tiles">{built.map(d => <DeckTile key={d.id} d={d} on={picked.includes(d.id)} onClick={() => toggle(d.id)} />)}</div>
     {mine.length > 0 && <><h2>Your decks</h2><div class="tiles">{mine.map(d => <DeckTile key={d.id} d={d} on={picked.includes(d.id)} onClick={() => toggle(d.id)} />)}</div></>}
@@ -64,17 +74,20 @@ export function Decks({ change = false }: { change?: boolean }) {
 
 const SECS = [30, 45, 60, 90, 120];
 export function SecondsField() {
-  const { secs } = useStore().settings, other = !SECS.includes(secs);
-  return <><Seg label="Seconds each turn" options={[...SECS.map(n => [n, String(n)] as [number, string]), [0, 'Other']]} value={other ? 0 : secs} onPick={v => setting({ secs: v || 75 })} />
-    {other && <Stepper label="Seconds" value={secs} min={10} max={300} step={5} set={v => setting({ secs: v })} />}</>;
+  // "Other" stays open once chosen, even while the number passes through a preset such as 60 or 90.
+  const { secs } = useStore().settings, [other, setOther] = useState(!SECS.includes(secs));
+  return <><Seg label="Seconds each turn" options={[...SECS.map(n => [n, String(n)] as [number, string]), [0, 'Other']]} value={other ? 0 : secs} onPick={v => { setOther(!v); if (v) setting({ secs: v }); }} />
+    {other && <NumberStepper label="Seconds" hint="15 to 300, in fives" value={secs} min={15} max={300} step={5} set={v => setting({ secs: v })} />}</>;
 }
 export function LevelField() {
-  const { levels } = useStore().settings;
+  return <LevelSeg levels={useStore().settings.levels} set={levels => setting({ levels })} />;
+}
+export function LevelSeg({ levels, set }: { levels: Level[]; set: (l: Level[]) => void }) {
   return <Seg label="Difficulty (pick any)" options={[['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['mixed', 'Mixed']] as [string, string][]} value={levels.length === 3 ? [...levels, 'mixed'] : levels}
     onPick={v => {
-      if (v === 'mixed') return setting({ levels: levels.length === 3 ? ['easy', 'medium'] : [...LEVELS] });
+      if (v === 'mixed') return set(levels.length === 3 ? ['easy', 'medium'] : [...LEVELS]);
       const next = LEVELS.filter(l => (l === v ? !levels.includes(l) : levels.includes(l)));
-      if (next.length) setting({ levels: next });
+      if (next.length) set(next);
     }} />;
 }
 
@@ -94,7 +107,7 @@ export function Setup() {
     setGame(newGame(mode, people, picked.map(d => d.id), { secs, rounds, levels, penalty, repeat }));
     go('game', true);
   };
-  const old = s.game && s.game.phase !== 'winner' && s.game.mode !== 'quick' && s.game.turns.length + s.game.live.log.length > 0;
+  const old = worthKeeping(s.game), over = s.game?.phase === 'winner';
   return <Page title={mode === 'quick' ? 'Quick Play' : mode === 'team' ? 'Set up the battle' : 'Set up the challenge'} back="decks"
     foot={<><Btn class="wide" disabled={!words} onClick={() => (old ? setAsk(true) : start())}>Start game</Btn></>}>
     <div class="chosen"><span class="chosen-art">{picked.slice(0, 3).map(d => <DeckThumb key={d.id} deck={d} />)}</span><b>{picked.length > 2 ? `${picked.length} decks shuffled` : picked.map(d => d.name).join(', ')}<small class={words < 12 ? 'warn' : ''}>{words ? `${plural(words, 'word')} at this difficulty` : 'No words at this difficulty'}</small></b><button type="button" class="text" onClick={() => go('decks')}>Change</button></div>
@@ -109,7 +122,7 @@ export function Setup() {
     {mode !== 'quick' && <Stepper label="Rounds" hint={`Every ${mode === 'team' ? 'team' : 'player'} plays once a round`} value={s.settings.rounds} min={1} max={10} set={v => setting({ rounds: v })} />}
     <Switch label="Sound" on={s.settings.sound} set={v => setting({ sound: v })} />
     <Switch label="Tilt to answer" hint={hasTilt ? 'Swiping works too' : 'Not available on this device'} disabled={!hasTilt} on={s.settings.controls !== 'swipe'} set={v => setting({ controls: v ? 'both' : 'swipe' })} />
-    {ask && <Ask title="Start a new game?" text="You have a game in progress. Starting a new one will clear its scores." yes="Start new" onNo={() => setAsk(false)} onYes={start} />}
+    {ask && <Ask title="Start a new game?" text={over ? 'The results of your last match are still saved. Starting a new game will clear them.' : 'You have a game in progress. Starting a new one will clear its scores.'} yes="Start new" no="Keep it" safe onNo={() => setAsk(false)} onYes={start} />}
   </Page>;
 }
 
@@ -118,6 +131,6 @@ export function How() {
   return <Page title="How to play" back="home" foot={<Btn class="wide" onClick={() => go('modes')}>Play</Btn>}>
     <ol class="steps">{steps.map(([t, d], i) => <li key={t}><i class={i === 2 ? 'ok' : i === 3 ? 'no' : ''}><Icon n={['swap', 'book', 'down', 'up', 'check'][i]} s={28} w={3.6} /></i><div><b>{t}</b><p>{d}</p></div></li>)}</ol>
     <section class="panel"><h2>Good manners</h2><p>Describe the Prophets, peace be upon them, with respect and never act them out. Keep clues kind when you talk about family.</p></section>
-    <section class="panel"><h2>Tips</h2><ul><li>Swipe anywhere on the screen, but start away from the very edge.</li><li>No sound on an iPhone? Switch off silent mode.</li><li>On a laptop or projector use the arrow keys: down for correct, up to pass, space to pause.</li></ul></section>
+    <section class="panel"><h2>Tips</h2><ul><li>Swipe anywhere on the screen, but start away from the very edge.</li><li>No sound on an iPhone? Switch off silent mode.</li>{!isTouch && <li>On a laptop or projector use the arrow keys: down for correct, up to pass, space to pause.</li>}</ul></section>
   </Page>;
 }

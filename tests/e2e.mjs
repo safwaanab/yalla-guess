@@ -101,13 +101,14 @@ test('team battle: equal turns, scoreboard, corrections, tie-break, winner', asy
   await p.tap('See who won'); await p.has('a tie!'); await p.shot('36-tie'); await p.tap('Play a tie-breaker'); await p.has('Tie-breaker');
   for (let t = 0; t < 3; t++) { await toPlay(p); if (t === 2) { await p.drag(200, 400, -120, 0); await p.page.waitForTimeout(500); } await p.tap('Pause'); await p.tap('End this turn'); await p.has(t === 2 ? 'See who won' : 'Next:'); await p.tap(t === 2 ? 'See who won' : 'Next:'); }
   await p.has('The Falcons win!'); await p.page.waitForTimeout(700); await p.shot('37-winner'); await p.fits('winner');
-  await p.tap('Play again'); await p.has('Round 1 of 1'); await p.ctx.close();
+  assert.equal((await p.page.locator('.win-top').innerText()).replace(/\n+/g, '\n'), 'The Falcons win!\n2–2 after regular rounds\nWon the tie-breaker 1–0'.replace('2–2 after', '3 teams level on 2 after').replace('1–0', '1–0–0'));
+  await p.tap('Play again'); await p.has('Play again from the start?'); await p.tap('Keep scores'); await p.has('The Falcons win!'); await p.tap('Play again'); await p.tap('New match'); await p.has('Round 1 of 1'); await p.ctx.close();
 });
 
 test('individual challenge with a changed deck', async () => {
   const p = await open(); await p.tap('Got it'); await p.tap('Play', true); await p.page.locator('.m3').click(); await p.tap('Next with'); await p.page.locator('#players-0').fill('Sam'); await p.page.locator('#players-1').fill('');
   await p.tap('Start game'); await p.has('Sam, you’re up'); await toPlay(p); await p.tap('Pause'); await p.tap('End this turn'); await p.tap('Change deck');
-  await p.page.locator('.tile', { hasText: 'Act It Out' }).click(); await p.page.locator('.tile', { hasText: 'Family' }).click(); await p.tap('Use these decks');
+  await p.page.locator('.tile', { hasText: 'Act It Out' }).click(); await p.page.locator('.tile', { hasText: 'Family' }).click(); await p.has('24 of 25 words ready').catch(() => p.has('25 of 25 words ready')); await p.tap('Use these cards');
   await p.tap('Next: Player 2'); await p.has('No talking'); await p.shot('40-ready-silent'); await toPlay(p); assert.ok(await p.page.locator('.play.silent').count()); await p.shot('41-play-silent'); await p.ctx.close();
 });
 
@@ -133,7 +134,7 @@ test('custom decks: make, paste, edit, turn off, export, import, delete', async 
 
 test('settings, policies and deleting data', async () => {
   const p = await open(); await p.tap('Got it'); await p.tap('Settings'); await p.shot('60-settings'); await p.fits('settings');
-  await p.tap('Other'); await p.tap('Raise seconds'); await p.tap('Mixed'); await p.tap('1 point'); await p.page.reload(); let s = (await p.saved()).settings; assert.deepEqual([s.secs, s.levels.length, s.penalty], [80, 3, 1]);
+  await p.tap('Other'); for (let i = 0; i < 4; i++) await p.tap('Raise seconds'); await p.tap('Mixed'); await p.tap('1 point'); await p.page.reload(); let s = (await p.saved()).settings; assert.deepEqual([s.secs, s.levels.length, s.penalty], [80, 3, 1]);
   await p.tap('Settings'); for (const t of ['Privacy', 'Terms', 'Refunds', 'Cookies', 'Sources']) { await p.page.locator('.links button', { hasText: t }).click(); await p.has('Last updated'); await p.fits(t); }
   await p.shot('61-policy'); assert.equal(await p.page.getByRole('button', { name: 'Contact' }).count(), 0);
   await p.tap('Back'); await p.tap('How to play'); await p.shot('62-how'); await p.tap('Back'); await p.tap('Settings'); await p.tap('Delete everything here'); await p.tap('Delete', true); await p.has('has been deleted'); assert.equal(await p.saved(), null); await p.ctx.close();
@@ -191,6 +192,65 @@ test('a two-word deck cannot be farmed', async () => {
   await p.has('already guessed every word'); await p.shot('95-dry'); await p.tap('Skip turn'); await p.has('Scoreboard'); await p.ctx.close();
 });
 
+const custom = (p, cards, extra = {}) => p.page.evaluate(([cards, extra]) => { const k = 'yalla-guess:v1', o = JSON.parse(localStorage.getItem(k)); o.decks = { deck_x: { id: 'deck_x', name: 'Mine', colour: '#FFD447', icon: 'Stars', cards } }; o.order = ['deck_x']; o.picked = ['deck_x']; Object.assign(o.settings, extra); localStorage.setItem(k, JSON.stringify(o)); }, [cards, extra]).then(() => p.page.reload());
+const turn = async (p, n) => { await toPlay(p); for (let k = 0; k < n; k++) { await p.drag(200, 400, -120, 0); await p.page.waitForTimeout(460); } await p.tap('Pause'); await p.tap('End this turn'); await p.page.locator('.results').waitFor(); };
+
+test('nothing wipes a match without asking', async () => {
+  const p = await open(); await p.tap('Got it'); await p.patch({ rounds: 1 }); await p.tap('Play', true); await p.page.locator('.m2').click(); await p.tap('Next with'); await p.tap('Start game');
+  await turn(p, 2); await p.tap('Next:'); await turn(p, 1); await p.shot('a1-last-results');
+  const before = JSON.stringify((await p.saved()).game);
+  await p.tap('Restart match'); await p.has('Restart the match?'); await p.shot('a2-restart'); await p.tap('Keep scores'); assert.equal(JSON.stringify((await p.saved()).game), before, 'cancelling changed the match');
+  await p.tap('Restart match'); await p.page.keyboard.press('Escape'); assert.equal(JSON.stringify((await p.saved()).game), before, 'Escape changed the match');
+  await p.tap('Home', true); await p.tap('Carry on your game'); await p.tap('See who won'); await p.has('Lanterns win!'); await p.has('2 points');
+  // Going home keeps the finished match, and starting another one asks first.
+  await p.tap('Home', true); await p.tap('See your last match'); await p.has('Lanterns win!'); await p.tap('Home', true);
+  await p.tap('Play', true); await p.page.locator('.m1').click(); await p.tap('Next with'); await p.tap('Start game'); await p.has('results of your last match'); await p.tap('Keep it'); assert.equal((await p.saved()).game.phase, 'winner');
+  await p.tap('Start game'); await p.tap('Start new'); await p.has('Get ready'); await turn(p, 1);
+  // The phone's Back button leaves the game saved.
+  await p.page.goBack(); await p.tap('Carry on your game'); await p.page.locator('.results').waitFor(); await p.ctx.close();
+});
+
+test('custom seconds go from 15 to 300 by button or by typing', async () => {
+  const p = await open(); await p.tap('Got it'); await p.tap('Settings'); await p.tap('Other'); const box = p.page.locator('.num'), secs = async () => (await p.saved()).settings.secs;
+  await p.tap('Raise seconds'); assert.equal(await secs(), 65); for (let i = 0; i < 6; i++) await p.tap('Raise seconds'); assert.equal(await secs(), 95, 'stopped at a preset');
+  for (let i = 0; i < 20; i++) if (!(await p.page.getByRole('button', { name: 'Lower seconds' }).isDisabled())) await p.tap('Lower seconds'); assert.equal(await secs(), 15);
+  await box.fill('300'); assert.equal(await secs(), 300); assert.ok(await p.page.getByRole('button', { name: 'Raise seconds' }).isDisabled());
+  for (const [t, n] of [['142', 140], ['5', 15], ['999', 300], ['', 300], ['120', 120]]) { await box.fill(t); await box.press('Enter'); assert.equal(await secs(), n, `typed ${t}`); assert.equal(await box.inputValue(), String(n)); }
+  await p.shot('a3-seconds'); await p.fits('custom seconds'); await p.tap('45'); assert.equal(await secs(), 45); assert.equal(await box.count(), 0); await p.ctx.close();
+});
+
+test('tie-breaker results and corrections never clash', async () => {
+  const p = await open(); await p.tap('Got it');
+  await p.page.evaluate(() => { const k = 'yalla-guess:v1', o = JSON.parse(localStorage.getItem(k)); const log = n => Array.from({ length: n }, (_, i) => ({ deckId: 'family', cardId: 'x' + i, word: 'w' + i, mark: 'correct' }));
+    o.game = { mode: 'team', players: [{ name: 'Lanterns', look: 0, adjust: 0 }, { name: 'Crescents', look: 1, adjust: 0 }], deckIds: ['family'], rules: { secs: 60, rounds: 1, levels: ['easy'], penalty: 0, repeat: false }, phase: 'winner', turns: [{ player: 0, round: 1, tiebreak: false, log: log(5) }, { player: 1, round: 1, tiebreak: false, log: log(5) }, { player: 0, round: 2, tiebreak: true, log: log(1) }, { player: 1, round: 2, tiebreak: true, log: log(2) }], live: { player: 1, round: 2, tiebreak: true, log: [] }, card: null, leftMs: 0, tie: [0, 1], tieTurns: 2 }; localStorage.setItem(k, JSON.stringify(o)); });
+  await p.page.reload(); await p.tap('See your last match'); const top = async () => (await p.page.locator('.win-top').innerText()).replace(/\n+/g, '\n');
+  assert.equal(await top(), 'Crescents win!\n5–5 after regular rounds\nWon the tie-breaker 2–1'); await p.page.waitForTimeout(1200); await p.shot('a4-tie-winner'); await p.fits('tie winner');
+  await p.tap('Fix scores'); await p.tap('Tie-breaker', true); await p.shot('a5-tie-fix'); await p.tap('Give Lanterns a point'); assert.match(await top(), /a tie!/); await p.tap('Give Lanterns a point'); assert.equal(await top(), 'Lanterns win!\n5–5 after regular rounds\nWon the tie-breaker 3–2');
+  await p.tap('Regular rounds'); await p.tap('Give Crescents a point'); assert.equal(await top(), 'Crescents win!\n6 points'); assert.equal(await p.page.getByText('Tie-breaker').count(), 0); await p.ctx.close();
+});
+
+test('no words at a level and a used-up deck each say so, and keep the match', async () => {
+  const p = await open(); await p.tap('Got it'); await custom(p, [{ id: 'a', word: 'One', level: 'easy' }, { id: 'b', word: 'Two', level: 'easy' }, { id: 'c', word: 'Three', level: 'hard' }], { levels: ['medium'] });
+  await p.tap('Play', true); await p.page.locator('.m2').click(); await p.tap('Next with'); await p.has('No words at this difficulty'); assert.ok(await p.page.getByRole('button', { name: 'Start game' }).isDisabled());
+  await p.tap('Easy'); await p.tap('Medium'); await p.tap('Start game'); await toPlay(p); await p.drag(200, 400, -120, 0); await p.page.waitForTimeout(460); await p.drag(200, 400, -120, 0); await p.page.locator('.results').waitFor();
+  await p.tap('Change deck'); await p.has('2 cards ready for Crescents'); await p.tap('Hard'); await p.tap('Easy'); await p.has('1 card ready for Crescents'); await p.shot('a6-change'); await p.fits('change'); await p.tap('Medium'); await p.tap('Hard'); await p.has('0 cards ready'); assert.ok(await p.page.getByRole('button', { name: 'Use these cards' }).isDisabled()); await p.tap('Back');
+  await p.tap('Next: Crescents'); await turn(p, 0); await p.tap('Next: Lanterns'); await p.has('already guessed every word'); assert.equal(await p.page.getByRole('button', { name: 'Tap to start' }).count(), 0); await p.shot('a7-used');
+  await p.tap('Change cards'); await p.tap('Hard'); await p.has('1 card ready for Lanterns'); await p.tap('Use these cards'); await p.has('Lanterns, you’re up'); const g = (await p.saved()).game; assert.equal(g.turns.length, 2); assert.equal(g.turns[0].log.length, 2); await toPlay(p); await p.has('Three');
+  // The other message: the words for this level have been switched off since the match began.
+  await p.tap('Pause'); await p.tap('End this turn'); await p.tap('Next:'); await p.page.evaluate(() => { const k = 'yalla-guess:v1', o = JSON.parse(localStorage.getItem(k)); o.game.rules.levels = ['medium']; localStorage.setItem(k, JSON.stringify(o)); }); await p.page.reload(); await p.tap('Carry on your game'); await p.has('There are no medium words in this deck'); await p.ctx.close();
+});
+
+for (const [w, h] of [[667, 320], [667, 375], [844, 390], [932, 430]]) test(`landscape ${w}x${h}: home and Get Ready fit with nothing overlapping`, async () => {
+  const p = await open({ ...PHONE, viewport: { width: w, height: h } }); await p.tap('Got it');
+  const check = async (what, q) => { const bad = await p.page.evaluate(q => { const out = [], B = [...document.querySelectorAll(q)].map(e => [e.textContent || e.className.baseVal || e.className, e.getBoundingClientRect()]); if (document.documentElement.scrollHeight > innerHeight + 1) out.push('page scrolls'); for (const [n, r] of B) if (r.bottom > innerHeight + 1 || r.top < -1 || r.right > innerWidth + 1 || r.left < -1) out.push(n + ' is off screen'); B.forEach(([n, a], i) => B.slice(i + 1).forEach(([m, b]) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${n} overlaps ${m}`); })); return out.join('; '); }, q); assert.equal(bad, '', what); };
+  for (const deckIds of [['act'], ['family', 'places', 'act'], ['nothing']]) {
+    await SEED(p.page, ['Mountain Climbers', 'B'], 'team', 'board'); await p.page.evaluate(d => { const k = 'yalla-guess:v1', o = JSON.parse(localStorage.getItem(k)); o.game.phase = 'ready'; o.game.deckIds = d; localStorage.setItem(k, JSON.stringify(o)); }, deckIds); await p.page.reload();
+    await p.has('Carry on'); await check('home', '.home .ibtn, .home .btn, .home .mark, .home .text'); await p.shot(`b1-home-${w}`); await p.tap('Carry on your game'); await p.page.locator('.ready').waitFor(); await check('ready ' + deckIds, '.ready .btn, .ready h1, .ready p, .ready .ways, .ready .hold'); await p.shot(`b2-ready-${w}-${deckIds.length}`);
+    assert.equal(await p.page.getByText('keyboard').count(), 0, 'keyboard help on a phone');
+  }
+  await p.ctx.close();
+});
+
 test('approved cards show their learning card, and an ended turn says so', async () => {
   const p = await open(); await p.tap('Got it'); await SEED(p.page, ['A', 'B'], 'team', 'results'); await p.page.reload(); await p.tap('Carry on your game');
   await p.page.locator('.words button').nth(2).click(); await p.has('Sahih al-Bukhari 5986'); await p.has('Talk about it'); await p.shot('96-learn'); await p.tap('Close'); await p.tap('Next: B'); await toPlay(p); await p.tap('Pause'); await p.tap('End this turn'); await p.has('Turn ended'); assert.equal(await p.page.getByText('Time ran out').count(), 0); await p.ctx.close();
@@ -206,8 +266,8 @@ test('small and large phones: nothing cut off, long words stay whole', async () 
   }
 });
 
-// Three at a time: quick, without starving the timers.
-await Promise.all([0, 1, 2].map(async () => { while (queue.length) await run(queue.shift()); }));
+// A few at a time: quick, without starving the timers. AT=6 runs six.
+await Promise.all(Array.from({ length: +process.env.AT || 3 }, (_, i) => i).map(async () => { while (queue.length) await run(queue.shift()); }));
 await browser.close(); try { process.kill(-server.pid); } catch { /* already stopped */ }
 if (problems.length) console.log('Browser problems:\n' + [...new Set(problems)].join('\n'));
 console.log(failed || problems.length ? `${failed} failed` : 'All passed'); process.exit(failed || problems.length ? 1 : 0);

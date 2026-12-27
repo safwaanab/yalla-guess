@@ -9,6 +9,13 @@ export function wordPool(decks: Deck[], levels: Level[]): Pick[] {
     .map(card => ({ deck, card })));
 }
 
+/** Why a player can or cannot be given a word: there are words, nothing matches the decks and levels, or they have had them all. */
+export type Supply = { open: number; total: number; state: 'ok' | 'none' | 'used' };
+export function supply(pool: Pick[], blocked: Set<string>): Supply {
+  const open = pool.filter(p => !blocked.has(wordKey(p.card.word))).length;
+  return { open, total: pool.length, state: open ? 'ok' : pool.length ? 'used' : 'none' };
+}
+
 export const wordKey = (word: string) => word.trim().toLowerCase();
 export const seenKey = (p: Pick) => `${p.deck.id}/${p.card.id}`;
 

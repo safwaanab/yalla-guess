@@ -13,7 +13,10 @@ export function startNav() {
   push(route, true);
   addEventListener('popstate', e => {
     if (guard.back?.()) { push(route); return; }
-    route = (e.state as any)?.r ?? 'home'; subs.forEach(f => f()); scrollTo(0, 0);
+    const to = (e.state as any)?.r ?? 'home';
+    // Back out of a game always lands on the home screen, where the saved game is waiting.
+    if (route === 'game' && to !== 'home') push(route = 'home', true); else route = to;
+    subs.forEach(f => f()); scrollTo(0, 0);
   });
 }
 export function useRoute() {

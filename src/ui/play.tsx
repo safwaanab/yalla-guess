@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { allDecks, findDeck, get, set, setGame, setting, useStore } from '../store';
+import { findDeck, get, set, setGame, setting, useStore } from '../store';
 import { askTilt, buzz, enterStage, isTouch, keepAwake, leaveStage, play, unlockSound } from '../device';
 import { guard, go } from '../nav';
-import { acceptTurn, blockedWords, mark, rematch } from '../engine/game';
-import { drawWord, wordKey, wordPool } from '../engine/words';
+import { deal, supplyOf } from '../deal';
+import { acceptTurn, mark, rematch } from '../engine/game';
 import { inEdge, minTravel, readSwipe } from '../engine/swipe';
 import { screenAngle, THRESHOLD, TiltReader } from '../engine/tilt';
 import type { Game, Mark } from '../engine/types';
@@ -21,23 +21,20 @@ const deckNames = (g: Game) => {
   return names.length > 2 ? `${names.length} decks shuffled` : names.join(' and ');
 };
 
-const poolOf = (g: Game) => wordPool(allDecks().filter(d => g.deckIds.includes(d.id)), g.rules.levels);
-function deal(g: Game): Game {
-  const pool = poolOf(g);
-  const last = g.live.log.at(-1);
-  const d = drawWord(pool, get().seen, g.rules.repeat, last ? `${last.deckId}/${last.cardId}` : null, Math.random, blockedWords(g));
-  if (!d) return { ...g, card: null };
-  set({ seen: d.seen });
-  return { ...g, card: { deckId: d.pick.deck.id, cardId: d.pick.card.id } };
-}
+/** Says why there is nothing to play, so the host knows which of the two fixes to reach for. */
+const dryText = (g: Game, state: 'none' | 'used') => {
+  if (state === 'none') return `There are no ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(g.rules.levels)} words in ${g.deckIds.length === 1 ? 'this deck' : 'these decks'}. Pick another difficulty or add a deck. Your scores are safe.`;
+  return `${who(g) || 'You'} ${!who(g) || (g.mode === 'team' && /s$/i.test(who(g))) ? 'have' : 'has'} already guessed every word in ${g.deckIds.length === 1 ? 'this deck' : 'these decks'}. Add a deck or a difficulty to keep playing. Your scores are safe.`;
+};
 
 export function Ready({ g }: { g: Game }) {
   const view = useStage();
   const s = useStore().settings;
   const [tiltNo, setTiltNo] = useState(false);
   const silent = g.deckIds.length === 1 && findDeck(g.deckIds[0])?.silent;
-  const blocked = blockedWords(g), dry = !poolOf(g).some(p => !blocked.has(wordKey(p.card.word)));
+  const { state } = supplyOf(g), dry = state !== 'ok';
   const start = async () => {
+    if (supplyOf(g).state !== 'ok') return;
     unlockSound(); play('tap');
     if (s.controls !== 'swipe' && !(await askTilt()) && !tiltNo) { setTiltNo(true); return; }
     void enterStage();
@@ -51,14 +48,14 @@ export function Ready({ g }: { g: Game }) {
       <div class="ready-who">{g.mode !== 'quick' && <TeamBadge look={g.players[g.live.player].look} s={60} />}
         <div><h1>{g.mode === 'quick' ? 'Get ready' : `${who(g)}, you’re up`}</h1>
           <p class="muted">{deckNames(g)}{g.mode !== 'quick' && (g.live.tiebreak ? '. Tie-breaker' : `. Round ${g.live.round} of ${g.rules.rounds}`)}</p></div></div>
-      <p>{portrait && isTouch ? 'Turn the phone sideways, then hold it on your forehead with the screen facing your team.' : 'Hold the phone on your forehead with the screen facing your team.'}</p>
-      {g.mode === 'team' && g.live.round > 1 && !g.live.tiebreak && <p class="muted">Let someone new hold the phone this time.</p>}
-      {silent && <p class="silent-note"><Icon n="skip" s={20} />Act it out. No talking!</p>}
-      <div class="ways"><span><b class="ok"><Icon n="down" s={32} w={4} /></b>{s.controls === 'tilt' ? 'Tilt' : 'Swipe'} down if correct</span><span><b class="no"><Icon n="up" s={32} w={4} /></b>{s.controls === 'tilt' ? 'Tilt' : 'Swipe'} up to pass</span></div>
-      {!isTouch && <p class="muted">On a keyboard: down arrow for correct, up arrow to pass, space to pause.</p>}
+      {!dry && <p class="hold-tip">{portrait && isTouch ? 'Turn the phone sideways, then hold it on your forehead with the screen facing your team.' : 'Hold the phone on your forehead with the screen facing your team.'}</p>}
+      {g.mode === 'team' && g.live.round > 1 && !g.live.tiebreak && !dry && <p class="muted new-holder">Let someone new hold the phone this time.</p>}
+      {silent && !dry && <p class="silent-note"><Icon n="skip" s={20} />Act it out. No talking!</p>}
+      {!dry && <div class="ways"><span><b class="ok"><Icon n="down" s={32} w={4} /></b>{s.controls === 'tilt' ? 'Tilt' : 'Swipe'} down if correct</span><span><b class="no"><Icon n="up" s={32} w={4} /></b>{s.controls === 'tilt' ? 'Tilt' : 'Swipe'} up to pass</span></div>}
+      {!isTouch && !dry && <p class="muted">On a keyboard: down arrow for correct, up arrow to pass, space to pause.</p>}
       {tiltNo && <p role="alert" class="warn">Tilt is not available, so swipe instead. Tap start again.</p>}
-      {dry && <p role="alert" class="warn">{g.mode === 'quick' ? 'There are no words in these decks at this difficulty.' : `${who(g)} ${g.mode === 'team' && /s$/i.test(who(g)) ? 'have' : 'has'} already guessed every word in these decks. Add another deck to keep playing.`}</p>}
-      <div class="ready-go">{dry ? <><Btn class="xl" onClick={() => go(g.mode === 'quick' ? 'decks' : 'change')}>Change decks</Btn>{g.mode !== 'quick' && <Btn kind="quiet" onClick={() => setGame(acceptTurn(g))}>Skip turn</Btn>}</> : <Btn class="xl" onClick={start}>Tap to start</Btn>}{isTouch && !dry && <Btn kind="quiet" aria-pressed={s.flip} onClick={() => setting({ flip: !s.flip })}>{s.flip ? 'Flipped' : 'Flip'}</Btn>}</div>
+      {state !== 'ok' && <p role="alert" class="warn">{dryText(g, state)}</p>}
+      <div class="ready-go">{dry ? <><Btn class="xl" onClick={() => go('change')}>Change cards</Btn>{g.mode !== 'quick' && <Btn kind="quiet" onClick={() => setGame(acceptTurn(g))}>Skip turn</Btn>}</> : <Btn class="xl" onClick={start}>Tap to start</Btn>}{isTouch && !dry && <Btn kind="quiet" aria-pressed={s.flip} onClick={() => setting({ flip: !s.flip })}>{s.flip ? 'Flipped' : 'Flip'}</Btn>}</div>
       <Btn kind="link" onClick={() => go('home')}>Save and go home</Btn>
     </div>
   </main>;
@@ -133,7 +130,7 @@ export function Play({ g }: { g: Game }) {
     // A page refreshed just as time ran out goes straight to the results.
     if (g.leftMs <= 0) { L.over = true; setGame({ ...g, phase: 'results' }); return; }
     if (!wordOf(get().game!)) setGame(deal({ ...get().game!, card: null }));
-    if (!get().game!.card) { finish('dry'); return; }
+    if (!get().game!.card) { if (g.live.log.length) finish('dry'); else { L.over = true; void leaveStage(); setGame({ ...get().game!, phase: 'ready' }); } return; }
     if (!L.paused) { L.end = performance.now() + g.leftMs; keepAwake(true); }
     const tick = setInterval(() => {
       if (L.paused || L.over) return;

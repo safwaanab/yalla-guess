@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { play, unlockSound } from '../device';
 import { go } from '../nav';
 import { brand } from '../brand';
@@ -57,6 +57,18 @@ export function Stepper({ label, hint, value, min, max, step = 1, set }: { label
     <IconBtn n="minus" label={`Lower ${label.toLowerCase()}`} disabled={value <= min} onClick={() => set(Math.max(min, value - step))} /><output aria-live="polite">{value}</output>
     <IconBtn n="plus" label={`Raise ${label.toLowerCase()}`} disabled={value >= max} onClick={() => set(Math.min(max, value + step))} /></div>;
 }
+/** A stepper whose number can also be typed. Whatever is typed settles on the nearest step inside the range. */
+export function NumberStepper({ label, hint, value, min, max, step, set }: { label: string; hint?: string; value: number; min: number; max: number; step: number; set: (n: number) => void }) {
+  const [text, setText] = useState<string | null>(null), id = useId();
+  const snap = (n: number) => Math.min(max, Math.max(min, Math.round(n / step) * step));
+  const typed = (t: string) => { t = t.replace(/\D/g, '').slice(0, 3); setText(t); if (+t >= min && +t <= max) set(snap(+t)); };
+  const settle = () => { if (text) set(snap(+text)); setText(null); };
+  const move = (by: number) => { setText(null); set(Math.min(max, Math.max(min, by > 0 ? (Math.floor(value / step) + 1) * step : (Math.ceil(value / step) - 1) * step))); };
+  return <div class="stepper" role="group" aria-label={label}><label for={id}>{label}{hint && <small>{hint}</small>}</label>
+    <IconBtn n="minus" label={`Lower ${label.toLowerCase()}`} disabled={value <= min} onClick={() => move(-1)} />
+    <input id={id} class="num" type="text" inputMode="numeric" autocomplete="off" enterkeyhint="done" value={text ?? String(value)} onFocus={e => e.currentTarget.select()} onInput={e => typed(e.currentTarget.value)} onBlur={settle} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+    <IconBtn n="plus" label={`Raise ${label.toLowerCase()}`} disabled={value >= max} onClick={() => move(1)} /></div>;
+}
 /** A dialog that keeps focus inside and closes with Escape or a tap outside. */
 export function Sheet({ title, onClose, children, cls = '' }: { title: string; onClose: () => void; children: ComponentChildren; cls?: string }) {
   const r = useRef<HTMLDialogElement>(null);
@@ -64,8 +76,8 @@ export function Sheet({ title, onClose, children, cls = '' }: { title: string; o
   return <dialog ref={r} class={`sheet ${cls}`} aria-label={title} onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === r.current) onClose(); }}>
     <div class="sheet-in"><div class="sheet-top"><h2>{title}</h2><IconBtn n="close" label="Close" onClick={onClose} /></div>{children}</div></dialog>;
 }
-export function Ask({ title, text, yes, no = 'Cancel', onYes, onNo }: { title: string; text: string; yes: string; no?: string; onYes: () => void; onNo: () => void }) {
-  return <Sheet title={title} onClose={onNo}><p>{text}</p><div class="two"><Btn kind="quiet" onClick={onNo}>{no}</Btn><Btn kind="coral" onClick={onYes}>{yes}</Btn></div></Sheet>;
+export function Ask({ title, text, yes, no = 'Cancel', safe, onYes, onNo }: { title: string; text: string; yes: string; no?: string; /** Makes the button that keeps things the bright one. */ safe?: boolean; onYes: () => void; onNo: () => void }) {
+  return <Sheet title={title} onClose={onNo}><p>{text}</p><div class="two"><Btn kind={safe ? 'go' : 'quiet'} onClick={onNo}>{no}</Btn><Btn kind={safe ? 'quiet' : 'coral'} onClick={onYes}>{yes}</Btn></div></Sheet>;
 }
 /** Sets text as large as its box allows, without splitting a word. */
 export function FitText({ text, max = 0.5 }: { text: string; max?: number }) {

@@ -33,7 +33,15 @@ export interface Deck {
 
 export type Mark = 'correct' | 'pass' | 'unfinished';
 export interface Attempt { cardId: string; deckId: string; word: string; mark: Mark; /** Why a word was left unfinished. */ why?: 'time' | 'ended' }
-export interface Turn { player: number; round: number; tiebreak: boolean; log: Attempt[] }
+export interface Turn {
+  player: number;
+  /** Tie-breakers carry on the count: with 3 rounds, the first is 4 and the second is 5. */
+  round: number;
+  tiebreak: boolean;
+  log: Attempt[];
+  /** Points added or taken away by hand after a tie-breaker. */
+  adjust?: number;
+}
 export interface Player { name: string; look: number; adjust: number }
 export type Mode = 'quick' | 'team' | 'solo';
 export type Phase = 'ready' | 'countdown' | 'play' | 'results' | 'board' | 'winner';

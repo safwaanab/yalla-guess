@@ -26,21 +26,47 @@ export function score(g: Game, player: number): number {
   return g.players[player].adjust + g.turns.filter(t => t.player === player && !t.tiebreak)
     .reduce((n, t) => n + turnScore(t.log, g.rules.penalty), 0);
 }
-export function tieScore(g: Game, player: number): number {
-  return g.turns.filter(t => t.player === player && t.tiebreak).reduce((n, t) => n + turnScore(t.log, g.rules.penalty), 0);
-}
-export const correctTotal = (g: Game, player: number) =>
-  g.turns.filter(t => t.player === player).reduce((n, t) => n + count(t.log, 'correct'), 0);
 
-export interface Rank { player: number; score: number; tie: number; place: number }
+/** Every tie-breaker in the order it was played, as points for each player who has had a turn in it. */
+export function tieBreaks(g: Game): Map<number, number>[] {
+  const all: { round: number; points: Map<number, number> }[] = [];
+  for (const t of g.turns.filter(t => t.tiebreak)) {
+    let last = all.at(-1);
+    if (!last || last.round !== t.round || last.points.has(t.player)) all.push(last = { round: t.round, points: new Map() });
+    last.points.set(t.player, turnScore(t.log, g.rules.penalty) + (t.adjust ?? 0));
+  }
+  return all.map(b => b.points);
+}
+/** Splits players who are level, best first. A tie-breaker only counts between them if all of them played it. */
+function split(level: number[], breaks: Map<number, number>[]): number[][] {
+  const at = level.length > 1 ? breaks.findIndex(b => level.every(p => b.has(p))) : -1;
+  if (at < 0) return [level];
+  const points = [...new Set(level.map(p => breaks[at].get(p)!))].sort((a, b) => b - a);
+  return points.flatMap(n => split(level.filter(p => breaks[at].get(p) === n), breaks.slice(at + 1)));
+}
+
+export interface Rank { player: number; score: number; place: number; /** Points in their latest tie-breaker, when it still matters. */ tie: number | null }
 export function ranking(g: Game): Rank[] {
-  const rows = g.players.map((_, player) => ({ player, score: score(g, player), tie: tieScore(g, player), place: 1 }));
-  rows.sort((a, b) => b.score - a.score || b.tie - a.tie || a.player - b.player);
-  rows.forEach((r, i) => {
-    const up = rows[i - 1];
-    r.place = up && up.score === r.score && up.tie === r.tie ? up.place : i + 1;
-  });
+  const scores = g.players.map((_, p) => score(g, p)), breaks = tieBreaks(g), rows: Rank[] = [];
+  for (const n of [...new Set(scores)].sort((a, b) => b - a)) {
+    const level = scores.flatMap((s, p) => (s === n ? [p] : []));
+    for (const group of split(level, breaks)) {
+      const place = rows.length + 1;
+      for (const player of group) rows.push({ player, score: n, place, tie: level.length > 1 ? breaks.filter(b => b.has(player)).at(-1)?.get(player) ?? null : null });
+    }
+  }
   return rows;
+}
+/** How a tie-breaker settled first place, or null if the regular rounds did. */
+export function decider(g: Game): { score: number; level: number; points: number[] } | null {
+  const [top] = ranking(g); let level = g.players.flatMap((_, p) => (score(g, p) === top.score ? [p] : []));
+  const teams = level.length; let points: number[] | null = null;
+  for (const b of tieBreaks(g)) {
+    if (level.length < 2 || !level.every(p => b.has(p))) continue;
+    points = level.map(p => b.get(p)!).sort((x, y) => y - x);
+    level = level.filter(p => b.get(p) === points![0]);
+  }
+  return points && level.length === 1 ? { score: top.score, level: teams, points } : null;
 }
 export const leaders = (g: Game) => ranking(g).filter(r => r.place === 1).map(r => r.player);
 
@@ -52,7 +78,10 @@ export const mainDone = (g: Game) => mainTurns(g) >= g.rules.rounds * g.players.
 export function nextTurn(g: Game): Turn | null {
   const n = mainTurns(g);
   if (!mainDone(g)) return emptyTurn(n % g.players.length, Math.floor(n / g.players.length) + 1);
-  if (g.tieTurns < g.tie.length) return emptyTurn(g.tie[g.tieTurns], g.rules.rounds + 1, true);
+  if (g.tieTurns < g.tie.length) {
+    const last = Math.max(g.rules.rounds, ...g.turns.filter(t => t.tiebreak).map(t => t.round));
+    return emptyTurn(g.tie[g.tieTurns], g.tieTurns ? last : last + 1, true);
+  }
   return null;
 }
 
@@ -91,6 +120,15 @@ export function startTiebreak(g: Game): Game {
 export function adjust(g: Game, player: number, by: number): Game {
   return { ...g, players: g.players.map((p, i) => (i === player ? { ...p, adjust: p.adjust + by } : p)) };
 }
+
+/** Corrects a player's latest tie-breaker turn, leaving their score from the regular rounds alone. */
+export function adjustTie(g: Game, player: number, by: number): Game {
+  const at = g.turns.reduce((n, t, i) => (t.tiebreak && t.player === player ? i : n), -1);
+  return { ...g, turns: g.turns.map((t, i) => (i === at ? { ...t, adjust: (t.adjust ?? 0) + by } : t)) };
+}
+
+/** True when starting something else would throw away a match, finished or not, or a Quick Play turn under way. */
+export const worthKeeping = (g: Game | null) => !!g && (g.mode === 'quick' ? g.phase !== 'results' && g.live.log.length > 0 : g.turns.length + g.live.log.length > 0);
 
 export function rematch(g: Game): Game {
   return newGame(g.mode, g.players, g.deckIds, g.rules);
