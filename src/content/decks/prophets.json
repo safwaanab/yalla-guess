@@ -229,20 +229,6 @@
    "approval": "approved"
   },
   {
-   "id": "prophets-dhul-kifl",
-   "word": "Dhul-Kifl",
-   "arabic": "ذو الكفل",
-   "level": "hard",
-   "meaning": "A righteous man the Qur'an names beside Ismail and Idris. Scholars differ over whether he was a Prophet.",
-   "point": "Ibn Kathir thought it most likely that he was a Prophet, because the Qur'an names him among Prophets. Others said he was a righteous man.",
-   "pointKind": "summary",
-   "source": "Tafsir Ibn Kathir on Qur'an 21:85-86 (5/353)",
-   "sourceUrl": "https://quran.com/21/85-86",
-   "origin": "draft",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
    "id": "prophets-dawud",
    "word": "Dawud",
    "arabic": "داود",
@@ -268,34 +254,6 @@
    "sourceUrl": "https://quran.com/27/16",
    "question": "What have you been given that you could thank Allah for?",
    "origin": "teacher brief",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "prophets-ilyas",
-   "word": "Ilyas",
-   "arabic": "إلياس",
-   "level": "hard",
-   "meaning": "A Prophet mentioned in Surah as-Saffat.",
-   "point": "The Qur'an tells us that Ilyas was one of the messengers.",
-   "pointKind": "summary",
-   "source": "Qur'an 37:123",
-   "sourceUrl": "https://quran.com/37/123",
-   "origin": "draft",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "prophets-al-yasa",
-   "word": "Al-Yasa",
-   "arabic": "اليسع",
-   "level": "hard",
-   "meaning": "A Prophet the Qur'an names beside Ismail and Dhul-Kifl.",
-   "point": "Allah counts Al-Yasa among the best of people.",
-   "pointKind": "summary",
-   "source": "Qur'an 38:48",
-   "sourceUrl": "https://quran.com/38/48",
-   "origin": "draft",
    "verification": "source opened and read 2026-12-26",
    "approval": "approved"
   },

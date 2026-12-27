@@ -451,20 +451,6 @@
    "approval": "approved"
   },
   {
-   "id": "worship-tashahhud",
-   "word": "Tashahhud",
-   "arabic": "التشهد",
-   "level": "hard",
-   "meaning": "The words said while sitting in prayer.",
-   "point": "The Prophet ﷺ taught his companions the words, which send peace on every good servant of Allah.",
-   "pointKind": "summary",
-   "source": "Sahih al-Bukhari 831",
-   "sourceUrl": "https://sunnah.com/bukhari:831",
-   "origin": "draft",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
    "id": "worship-shahadah",
    "word": "Shahadah",
    "arabic": "الشهادة",

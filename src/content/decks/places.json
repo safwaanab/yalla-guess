@@ -107,34 +107,6 @@
    "approval": "approved"
   },
   {
-   "id": "places-mount-safa",
-   "word": "Mount Safa",
-   "arabic": "الصفا",
-   "level": "medium",
-   "meaning": "The small hill where pilgrims begin sa'i.",
-   "point": "Allah calls Safa and Marwah two of His symbols.",
-   "pointKind": "summary",
-   "source": "Qur'an 2:158",
-   "sourceUrl": "https://quran.com/2/158",
-   "origin": "teacher brief",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "places-mount-marwah",
-   "word": "Mount Marwah",
-   "arabic": "المروة",
-   "level": "medium",
-   "meaning": "The small hill where pilgrims finish sa'i.",
-   "point": "People on Hajj or Umrah walk between Safa and Marwah.",
-   "pointKind": "summary",
-   "source": "Qur'an 2:158",
-   "sourceUrl": "https://quran.com/2/158",
-   "origin": "teacher brief",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
    "id": "places-mina",
    "word": "Mina",
    "arabic": "منى",
@@ -339,21 +311,6 @@
    "approval": "approved"
   },
   {
-   "id": "places-hunayn",
-   "word": "Hunayn",
-   "arabic": "حنين",
-   "level": "hard",
-   "meaning": "A valley where a battle took place after Makkah was opened.",
-   "point": "The Muslims were pleased with their large numbers at Hunayn, but numbers did not help them. Allah did.",
-   "pointKind": "summary",
-   "source": "Qur'an 9:25",
-   "sourceUrl": "https://quran.com/9/25",
-   "question": "Why can being too confident be a problem?",
-   "origin": "draft",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
    "id": "places-hudaybiyyah",
    "word": "Hudaybiyyah",
    "arabic": "الحديبية",
@@ -413,20 +370,6 @@
    "approval": "approved"
   },
   {
-   "id": "places-mount-judi",
-   "word": "Mount Judi",
-   "arabic": "الجودي",
-   "level": "hard",
-   "meaning": "Where Nuh's ark came to rest.",
-   "point": "When the water went down, the ark settled on Judi.",
-   "pointKind": "summary",
-   "source": "Qur'an 11:44",
-   "sourceUrl": "https://quran.com/11/44",
-   "origin": "draft",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
    "id": "places-egypt",
    "word": "Egypt",
    "arabic": "مصر",
@@ -437,34 +380,6 @@
    "source": "Qur'an 12:99",
    "sourceUrl": "https://quran.com/12/99",
    "question": "How do you make visitors feel at home?",
-   "origin": "draft",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "places-madyan",
-   "word": "Madyan",
-   "arabic": "مدين",
-   "level": "hard",
-   "meaning": "The place Musa went to when he left Egypt.",
-   "point": "On the way to Madyan, Musa hoped his Lord would guide him to the right path.",
-   "pointKind": "summary",
-   "source": "Qur'an 28:22",
-   "sourceUrl": "https://quran.com/28/22",
-   "origin": "draft",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
-   "id": "places-saba",
-   "word": "Saba",
-   "arabic": "سبأ",
-   "level": "hard",
-   "meaning": "The land with a queen, in the story of Sulayman.",
-   "point": "The hoopoe brought Sulayman certain news from Saba.",
-   "pointKind": "summary",
-   "source": "Qur'an 27:22",
-   "sourceUrl": "https://quran.com/27/22",
    "origin": "draft",
    "verification": "source opened and read 2026-12-26",
    "approval": "approved"
@@ -559,26 +474,6 @@
    "arabic": "مكان الوضوء",
    "level": "easy",
    "meaning": "A room in the masjid with lots of taps.",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "places-prayer-hall",
-   "word": "Prayer hall",
-   "arabic": "مصلى المسجد",
-   "level": "medium",
-   "meaning": "The big carpeted room in a masjid.",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "places-women-s-prayer-area",
-   "word": "Women's prayer area",
-   "arabic": "مصلى النساء",
-   "level": "medium",
-   "meaning": "The part of a masjid where women and girls pray.",
    "origin": "draft",
    "verification": "everyday, no religious claim",
    "approval": "approved"

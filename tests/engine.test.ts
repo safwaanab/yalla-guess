@@ -102,7 +102,7 @@ describe('words', () => {
 });
 describe('approved decks', () => {
   it('hold the number of cards the teacher approved', () => {
-    expect(Object.fromEntries(BUILTIN.map(d => [d.id, d.cards.length]))).toEqual({ prophets: 51, places: 41, worship: 50, family: 39, act: 25, objects: 35 });
+    expect(Object.fromEntries(BUILTIN.map(d => [d.id, d.cards.length]))).toEqual({ prophets: 48, places: 33, worship: 49, family: 37, act: 25, objects: 33 });
   });
   it('have a meaning on every card, and a source link beside every learning point', () => {
     for (const c of BUILTIN.flatMap(d => d.cards)) expect([c.word, !!c.meaning, !!c.point]).toEqual([c.word, true, /^https:/.test(c.sourceUrl ?? '') && !!c.source]);

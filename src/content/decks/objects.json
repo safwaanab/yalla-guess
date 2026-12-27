@@ -354,20 +354,6 @@
    "approval": "approved"
   },
   {
-   "id": "objects-silver-ring",
-   "word": "Silver ring",
-   "arabic": "خاتم فضة",
-   "level": "hard",
-   "meaning": "A piece of jewellery worn on a finger.",
-   "point": "The Prophet ﷺ had a silver ring that he used to seal his letters.",
-   "pointKind": "summary",
-   "source": "Sahih al-Bukhari 65",
-   "sourceUrl": "https://sunnah.com/bukhari:65",
-   "origin": "draft",
-   "verification": "source opened and read 2026-12-26",
-   "approval": "approved"
-  },
-  {
    "id": "objects-pebbles",
    "word": "Pebbles",
    "arabic": "حصى",
@@ -431,16 +417,6 @@
    "arabic": "بخور",
    "level": "hard",
    "meaning": "Scented wood chips that are burned to make a room smell nice.",
-   "origin": "draft",
-   "verification": "everyday, no religious claim",
-   "approval": "approved"
-  },
-  {
-   "id": "objects-water-jug",
-   "word": "Water jug",
-   "arabic": "إبريق",
-   "level": "medium",
-   "meaning": "It can be used to pour water for wudu.",
    "origin": "draft",
    "verification": "everyday, no religious claim",
    "approval": "approved"
